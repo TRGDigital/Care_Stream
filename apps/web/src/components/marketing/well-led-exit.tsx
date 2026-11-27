@@ -49,6 +49,7 @@ export function WellLedExit() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [v, setV] = useState<Values>({ name: '', email: '', organisation: '', phone: '' })
+  const [dbg, setDbg] = useState<string[] | null>(null)   // ?exitdebug=1 only: what the browser really reports
   const panelRef = useRef<HTMLDivElement>(null)
   const firstRef = useRef<HTMLInputElement>(null)
   const topic = topicForPath(pathname)
@@ -89,6 +90,22 @@ export function WellLedExit() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { stopWatch(); window.removeEventListener('scroll', onScroll) }
   }, [eligible, show])
+
+  // Diagnostic, only with ?exitdebug=1 in the address: logs every real mouse leave and why the popup did or did not open.
+  useEffect(() => {
+    if (!eligible) return
+    let on = false
+    try { on = new URLSearchParams(window.location.search).get('exitdebug') === '1' } catch { /* ignore */ }
+    if (!on) return
+    const t0 = Date.now()
+    const push = (m: string) => setDbg(d => [`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`, ...(d ?? [])].slice(0, 12))
+    setDbg([`listening on ${pathname}; coarse pointer: ${isMobile()}; suppressed: ${suppressed()}; flags wl=${sess(SHOWN_SESSION)} cap=${sess('cs-cap-exit')} q=${sess('cs-exitq')}`])
+    const log = (kind: string) => (e: MouseEvent) => push(`${kind} y=${e.clientY} x=${e.clientX} relatedTarget=${e.relatedTarget ? 'element' : 'null'} ready=${Date.now() - t0 >= MIN_MS}`)
+    const a = log('mouseout'), b = log('mouseleave(html)'), c = () => push('window blur'), d = () => push(`visibility ${document.visibilityState}`)
+    document.addEventListener('mouseout', a); document.documentElement.addEventListener('mouseleave', b)
+    window.addEventListener('blur', c); document.addEventListener('visibilitychange', d)
+    return () => { document.removeEventListener('mouseout', a); document.documentElement.removeEventListener('mouseleave', b); window.removeEventListener('blur', c); document.removeEventListener('visibilitychange', d) }
+  }, [eligible, pathname])
 
   const close = useCallback(() => { setOpen(false) }, [])
 
@@ -131,6 +148,12 @@ export function WellLedExit() {
     } finally { setBusy(false) }
   }
 
+  if (eligible && dbg && !open) return (
+    <div className="fixed bottom-3 left-3 z-[95] max-w-md rounded-xl border border-gray-300 bg-white p-3 font-mono text-[11px] leading-snug text-neutral-dark shadow-xl" aria-live="off">
+      <b>exit debug</b>
+      {dbg.map((l, i) => <div key={i}>{l}</div>)}
+    </div>
+  )
   if (!eligible || !open) return null
   const input = 'w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm text-neutral-dark placeholder:text-gray-400 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20'
   return (

@@ -59,3 +59,9 @@ test('EXIT INTENT: a fast real mouse stops reporting well below the edge, and th
   fire('h:mouseleave', { clientY: -2, relatedTarget: null }); assert.equal(fired, 2, 'the page edge leave also counts')
   stop()
 })
+
+test('WELL-LED EXIT: ?exitdebug=1 shows what the browser reports, and is off otherwise', () => {
+  const src = web('components/marketing/well-led-exit.tsx')
+  assert.match(src, /get\('exitdebug'\) === '1'/); assert.match(src, /exit debug/)
+  assert.match(src, /if \(!on\) return/)   // nothing is logged or shown without the switch
+})

@@ -58,7 +58,7 @@ function compile(row: any): TextSignal {
   }
 }
 
-async function loadActiveSignals(): Promise<TextSignal[]> {
+export async function loadActiveSignals(): Promise<TextSignal[]> {
   // Top the catalogue up from the code defaults on every load, not only when the table is
   // empty. The signals are a platform catalogue: when a new one is curated (PHE closing, NHS
   // Digital merging into NHS England) every tenant should get it without a manual SQL step,

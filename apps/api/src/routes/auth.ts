@@ -81,6 +81,8 @@ const RegisterSchema = z.object({
   // The type of service they run (a care setting key). Sets the home's facility type, which drives the
   // audits and content suggested to them. Optional: it can be set later in Settings.
   care_setting:    z.enum(CARE_SETTINGS).optional(),
+  // The home page policy check they ran before signing up (its token): claimed by the new account so the results are waiting.
+  check_token:     z.string().regex(/^[a-f0-9]{48}$/).optional(),
   // The Growth email they came from (a contact id). Only used to tell the Growth Engine, so its email sequence stops.
   growth_ref:      z.string().uuid().nullable().optional(),
   // Where the visit came from, collected by the register page (first touch of the session): referrer host and path, campaign tags, whether it was a Google Ads click.
@@ -189,9 +191,18 @@ authRouter.post('/register', async (req: Request, res: Response) => {
   if (tier === 'free' && !isTest) void reportSignupToGrowth({ email, tenantId: tenant.id, growthRef: parsed.data.growth_ref })
   if (tier === 'free') void freeEvent(tenant.id, 'free_signup', { domain_class: isWebmail(emailDomain(email)) ? 'webmail' : 'organisation', source: parsed.data.source ?? null, track: parsed.data.track ?? null }, user.id)
 
+  // A free account that came from the home page policy check claims it (first account wins), so the verify link can land on the results.
+  let claimedCheck = ''
+  if (tier === 'free' && parsed.data.check_token) {
+    try {
+      const c = await (prisma as any).policyCheckTrial.updateMany({ where: { token: parsed.data.check_token, tenant_id: null, status: 'done' }, data: { tenant_id: tenant.id, claimed_at: new Date() } })
+      if (c.count > 0) { claimedCheck = parsed.data.check_token; void freeEvent(tenant.id, 'free_policy_check_claimed', {}) }
+    } catch (e) { console.error('[register] policy check claim failed:', (e as Error)?.message) }
+  }
+
   // Send verification email — awaited so it completes before the serverless function exits
   const webUrl = siteUrl()
-  const verificationUrl = `${webUrl}/verify-email?token=${verificationToken}${tier === 'free' && parsed.data.course ? `&course=${parsed.data.course}` : ''}`
+  const verificationUrl = `${webUrl}/verify-email?token=${verificationToken}${tier === 'free' && parsed.data.course ? `&course=${parsed.data.course}` : ''}${claimedCheck ? `&check=${claimedCheck}` : ''}`
   try {
     await sendVerificationEmail(email, name, verificationUrl)
   } catch (e) {

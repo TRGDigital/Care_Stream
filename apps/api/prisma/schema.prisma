@@ -1145,6 +1145,31 @@ model PolicyClarityResult {
 }
 
 /// One health check of one policy (Policy intelligence pilot): the score out of 100 worked out from the six dimensions at that moment, and what to fix first. Kept so the score can be followed over time.
+// The home page policy check: one policy checked for a visitor with no account. Findings stay hidden (counts only) until the visitor creates an account.
+// The policy text is erased when the check ends; unclaimed rows are deleted after 7 days.
+model PolicyCheckTrial {
+  id           String    @id @default(uuid())
+  token        String    @unique
+  setting      String
+  policy_name  String    @default("")
+  text_body    String?
+  status       String    @default("running")
+  plan         Json      @default("[]")
+  state        Json      @default("{}")
+  counts       Json      @default("{}")
+  result       Json      @default("{}")
+  ip_hash      String    @default("")
+  locked_at    DateTime?
+  tenant_id    String?
+  created_at   DateTime  @default(now())
+  completed_at DateTime?
+  claimed_at   DateTime?
+
+  @@index([created_at])
+  @@index([ip_hash, created_at])
+  @@map("policy_check_trials")
+}
+
 model PolicyHealthCheck {
   id              String   @id @default(uuid())
   tenant_id       String

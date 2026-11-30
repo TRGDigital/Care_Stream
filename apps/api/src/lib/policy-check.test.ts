@@ -1,0 +1,69 @@
+// The home page policy check: file checks, the "counts only" promise, the protections, and the claim wiring.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'fs'
+import path from 'path'
+process.env.OPENAI_API_KEY ||= 'test'; process.env.ANTHROPIC_API_KEY ||= 'test'; process.env.PINECONE_API_KEY ||= 'test'   // the AI clients are created on import; nothing here calls them
+const load = async () => ({ ...(await import('../routes/policy-check-public')), ...(await import('../services/policy-check/engine')) })
+
+const src = (f: string) => fs.readFileSync(path.resolve(__dirname, f), 'utf8')
+
+test('POLICY CHECK: the file type comes from the real bytes, and a disguised file is refused', async () => {
+  const { sniff } = await load()
+  assert.equal(sniff('Safeguarding.pdf', Buffer.from('%PDF-1.7 ....')), 'application/pdf')
+  assert.equal(sniff('x.docx', Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2])), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  assert.equal(sniff('notes.txt', Buffer.from('plain words')), 'text/plain')
+  assert.equal(sniff('evil.pdf', Buffer.from('MZ\x90\x00 an exe')), null)          // a program renamed to .pdf
+  assert.equal(sniff('evil.docx', Buffer.from('%PDF-1.7')), null)                  // the name and the bytes disagree
+  assert.equal(sniff('photo.png', Buffer.from([0x89, 0x50, 0x4e, 0x47])), null)    // not a document type we take
+  assert.equal(sniff('bin.txt', Buffer.from([65, 0, 66, 0])), null)                // a binary pretending to be text
+})
+
+test('POLICY CHECK: only something that looks like a policy is checked', async () => {
+  const { looksLikePolicy, MIN_TEXT_CHARS } = await load()
+  assert.equal(looksLikePolicy('Safeguarding policy', 'x'.repeat(MIN_TEXT_CHARS - 1)).ok, false)   // too short to read
+  const body = 'Purpose and scope. This policy sets out how staff must act. '.repeat(40)
+  assert.equal(looksLikePolicy('Safeguarding Adults Policy', body).ok, true)
+  assert.equal(looksLikePolicy('Medication Training Exam Answer Sheet', body).ok, false)           // an exam, not a policy
+})
+
+test('POLICY CHECK: the plan always has the four fixed steps and finishes only when every step is done or skipped', async () => {
+  const { isFinished, BASE_PLAN } = await load()
+  assert.deepEqual(BASE_PLAN.map(p => p.key), ['read', 'scope', 'outofdate', 'wording'])
+  const plan = BASE_PLAN.map(p => ({ ...p }))
+  assert.equal(isFinished(plan), false)
+  plan.forEach((p, i) => { p.state = i % 2 ? 'skipped' : 'done' })
+  assert.equal(isFinished(plan), true)
+})
+
+test('POLICY CHECK: a visitor is only ever given counts, never a finding', () => {
+  const pub = src('../routes/policy-check-public.ts')
+  const snap = pub.slice(pub.indexOf('function snapshot'), pub.indexOf('async function sweep'))
+  assert.match(snap, /counts: finished \? t\.counts : null/)
+  assert.doesNotMatch(snap, /t\.result/)                       // the findings column is never read for a visitor
+  const okCalls = pub.match(/ok\(res, [^\n]*/g) ?? []
+  assert.ok(okCalls.length >= 4 && okCalls.every(c => /^ok\(res, (snapshot\(|\{ enabled)/.test(c)), 'every response to a visitor is a snapshot or the config: ' + okCalls.join(' | '))
+  const authed = src('../routes/policy-check.ts')
+  assert.match(authed, /t\.tenant_id !== tenantOf\(req\)/)       // the full result needs the account that claimed it
+})
+
+test('POLICY CHECK: the protections are all in place and it ships switched off', () => {
+  const pub = src('../routes/policy-check-public.ts')
+  assert.match(pub, /POLICY_CHECK_ENABLED \?\? 'false'/)                                  // dark launch
+  assert.match(pub, /company_website/)                                                   // honeypot
+  assert.match(pub, /PER_VISITOR_PER_DAY = 2/); assert.match(pub, /POLICY_CHECK_DAILY_CAP \?\? 100/)
+  assert.match(pub, /scan\.status !== 'clean' && process\.env\.POLICY_CHECK_ALLOW_UNSCANNED !== 'true'/)   // the virus scan is mandatory
+  assert.match(pub, /req\.body\?\.consent !== 'yes'/)                                    // consent is required
+  assert.match(pub, /turnstile/i)
+  assert.match(pub, /text_body: null/)                                                   // the policy text is erased
+  assert.match(pub, /RETENTION_DAYS = 7/)
+})
+
+test('POLICY CHECK: signing up claims it, and the Free API guard lets the account read it', () => {
+  const auth = src('../routes/auth.ts')
+  assert.match(auth, /check_token:\s+z\.string\(\)\.regex\(\/\^\[a-f0-9\]\{48\}\$\/\)\.optional\(\)/)
+  assert.match(auth, /policyCheckTrial\.updateMany\(\{ where: \{ token: parsed\.data\.check_token, tenant_id: null, status: 'done' \}/)
+  assert.match(auth, /&check=\$\{claimedCheck\}/)
+  assert.match(src('../middleware/freeTierGuard.ts'), /\^\\\/policy-check\\\/\[a-f0-9\]\{48\}\(\\\/claim\)\?\$/)
+  assert.match(src('../app.ts'), /app\.use\('\/public\/policy-check', policyCheckPublicRouter\)/)
+})

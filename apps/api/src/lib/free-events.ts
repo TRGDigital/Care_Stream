@@ -11,12 +11,13 @@
 //   free_upgrade_click        the Upgrade button clicked (metadata: source)
 //   free_upgraded             Free became a paid plan (metadata: plan, days_since_signup)
 //   free_downgraded           a paid tenant fell back to Free
+//   free_policy_check_claimed the home page policy check they ran before signing up was claimed by the new account
 
 import { prisma } from '../db/client'
 
 export type FreeEvent =
   | 'free_signup' | 'free_audit_completed' | 'free_policy_slot_claimed' | 'free_gap_run'
-  | 'free_gap_detail_taster' | 'free_limit_hit' | 'free_upgrade_click' | 'free_upgraded' | 'free_downgraded'
+  | 'free_gap_detail_taster' | 'free_limit_hit' | 'free_upgrade_click' | 'free_upgraded' | 'free_downgraded' | 'free_policy_check_claimed'
 
 export async function freeEvent(tenantId: string, event: FreeEvent, metadata: Record<string, unknown> = {}, userId?: string | null): Promise<void> {
   try {

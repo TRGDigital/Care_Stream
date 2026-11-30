@@ -123,7 +123,7 @@ const norm = (s: string): string => (s || '').toLowerCase().replace(/[^a-z0-9]+/
 
 // Meaningful tokens: keep words of length >= 3 (minus stopwords) and any pure number
 // (so "7", "117", "1983" survive — they are strong discriminators for a regulation).
-function tokenSet(s: string): Set<string> {
+export function tokenSet(s: string): Set<string> {
   const out = new Set<string>()
   for (const t of norm(s).split(' ')) {
     if (!t) continue
@@ -156,11 +156,11 @@ export type Reg = {
   match_terms: string[]; distinguish_from: string[]; expected_policy_titles: string[]
   applies_to_settings: string[]; required_triggers: string[]; required_elements: string[]
 }
-type Pol = { id: string; name: string; tokens: Set<string> }
+export type Pol = { id: string; name: string; tokens: Set<string> }
 
 // Score a policy as a candidate for a regulation. Recall-oriented on purpose — the judge
 // applies precision with the distinguish_from boundary. Returns 0 when clearly unrelated.
-function candidateScore(reg: Reg, pol: Pol): number {
+export function candidateScore(reg: Reg, pol: Pol): number {
   const nameTokens = tokenSet(reg.official_name)
   const nameScore  = overlapRatio(nameTokens, pol.tokens)
 

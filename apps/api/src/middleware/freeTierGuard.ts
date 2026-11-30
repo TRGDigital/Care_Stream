@@ -30,6 +30,7 @@ const ALLOW: RegExp[] = [
   /^\/me\/notifications(\/.*)?$/,
   /^\/me\/letters(\/.*)?$/,                           // letters shared in my hub
   /^\/me\/(profile|counts|document-categories|push\/.*|audit-approvals(\/.*)?|actions(\/.*)?|external-actions(\/.*)?)$/,
+  /^\/policy-check\/[a-f0-9]{48}(\/claim)?$/,         // the policy check a visitor ran on the home page, claimed by the account they then created
   // The four gap analyses and what belongs to them.
   /^\/analytics\/gaps$/,
   /^\/analytics\/gaps\/(pipeline|missing-policies|run-state|analyse|analyse\/start|analyse\/batch|detect-section|acknowledge-remediation|acknowledge-analysis)$/,

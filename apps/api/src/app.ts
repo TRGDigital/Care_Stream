@@ -71,6 +71,8 @@ import { publicCollectionsRouter } from './routes/collections-public'
 import { publicFeaturePagesRouter } from './routes/feature-pages-public'
 import { publicImageAltsRouter } from './routes/image-alts'
 import { marketingPublicRouter } from './routes/marketing-public'
+import { policyCheckPublicRouter } from './routes/policy-check-public'
+import { policyCheckRouter } from './routes/policy-check'
 import { publicWebsiteChatRouter, websiteChatAdminRouter } from './routes/website-chat'
 import { onboardingPublicRouter } from './routes/onboarding-public'
 import { lpPublicRouter } from './routes/lp-public'
@@ -257,6 +259,7 @@ app.use('/public/image-alts', publicImageAltsRouter)
 // Public marketing leads (contact/demo forms) + WebMCP agent-event tracking, no auth.
 // Must be mounted BEFORE requireAuth.
 app.use('/public/marketing', marketingPublicRouter)
+app.use('/public/policy-check', policyCheckPublicRouter)
 // The website AI chat widget (answers from the public site only).
 app.use('/public/chat', publicWebsiteChatRouter)
 
@@ -295,6 +298,7 @@ app.use('/tablets', tabletsAdminRouter)
 app.use('/email-samples', emailSamplesRouter)   // an administrator sends themselves a sample of any staff email
 app.use('/billing', billingRouter)
 app.use('/analytics', analyticsRouter)
+app.use('/policy-check', policyCheckRouter)
 app.use('/suggestions', suggestionsRouter)
 app.use('/regulations', regulationsRouter)
 app.use('/settings', settingsRouter)

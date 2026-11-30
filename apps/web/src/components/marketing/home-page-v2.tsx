@@ -9,6 +9,7 @@ import { HomeAccordion } from './home-accordion'
 import { HomeLines } from './home-lines'
 import { HomeWhy } from './home-why'
 import { WellLedHeroPanel, WellLedSection } from './well-led-home'
+import { PolicyCheckSection } from './policy-check-home'
 import { REVIEWS } from '@/lib/reviews'
 import './home-page-v2.css'
 
@@ -329,6 +330,8 @@ export function HomePageV2({ s, showFree = false, why = [] }: { s: HomeCopy; sho
         </section>
 
         <WellLedSection />
+
+        <PolicyCheckSection />
 
         {showFree && <FreeBanner variant="home" />}
 

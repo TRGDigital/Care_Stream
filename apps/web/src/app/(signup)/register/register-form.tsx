@@ -47,6 +47,8 @@ export interface RegisterInitial {
   source: string
   course: string
   track?: string
+  check?: string      // a home page policy check to claim
+  setting?: string    // the type of service chosen there
   code: string
   email: string
   gref: string
@@ -60,7 +62,7 @@ export function RegisterForm({ initial }: { initial: RegisterInitial }) {
   const [email, setEmail] = useState(initial.email)
   const [orgName, setOrgName] = useState('')
   const [name, setName] = useState('')
-  const [careSetting, setCareSetting] = useState('')
+  const [careSetting, setCareSetting] = useState(initial.setting ?? '')
   const [password, setPassword] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState('')
@@ -141,7 +143,7 @@ export function RegisterForm({ initial }: { initial: RegisterInitial }) {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(freeTier ? { ...form, tier: 'free', preview_code: previewCode || undefined, company_website: trap || undefined, course: courseSlug || undefined, source: signupSource || undefined, track: signupTrack || undefined, growth_ref: growthRef || undefined, attribution: attributionOut } : trainingOnly ? { ...form, tier: 'training_only', attribution: attributionOut } : { ...form, attribution: attributionOut }),
+        body: JSON.stringify(freeTier ? { ...form, tier: 'free', preview_code: previewCode || undefined, company_website: trap || undefined, course: courseSlug || undefined, source: signupSource || undefined, track: signupTrack || undefined, growth_ref: growthRef || undefined, check_token: initial.check || undefined, attribution: attributionOut } : trainingOnly ? { ...form, tier: 'training_only', attribution: attributionOut } : { ...form, attribution: attributionOut }),
       })
       const body = await res.json()
       if (!res.ok || !body.success) {

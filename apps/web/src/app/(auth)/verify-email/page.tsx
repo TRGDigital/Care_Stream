@@ -12,6 +12,8 @@ function VerifyEmailContent() {
   const searchParams = useSearchParams()
   const token = searchParams.get('token') ?? ''
   const course = (searchParams.get('course') ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80)
+  // A home page policy check they claimed at sign up: after verifying, they land on its results.
+  const check = (searchParams.get('check') ?? '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 48)
 
   const [status, setStatus] = useState<'loading' | 'success' | 'already' | 'expired' | 'error'>('loading')
   const ranRef = useRef(false)
@@ -36,7 +38,7 @@ function VerifyEmailContent() {
         if (body.data?.login_token) {
           const r = await signIn('credentials', { mode: 'magic', token: body.data.login_token, redirect: false })
           // A free CPD sign up lands on the course they came from; everyone else goes to /start.
-          if (r?.ok) { window.location.href = course ? `/training/annual?course=${encodeURIComponent(course)}` : '/start'; return }
+          if (r?.ok) { window.location.href = check.length === 48 ? `/policy-check/${check}` : course ? `/training/annual?course=${encodeURIComponent(course)}` : '/start'; return }
         }
         // Verified, but auto-login unavailable (e.g. link re-used): fall back to manual.
         setStatus(body.data?.already_verified ? 'already' : 'success')
@@ -44,7 +46,7 @@ function VerifyEmailContent() {
         setStatus('error')
       }
     })()
-  }, [token, course])
+  }, [token, course, check])
 
   if (status === 'loading') {
     return (

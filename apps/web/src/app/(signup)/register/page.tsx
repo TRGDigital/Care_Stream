@@ -30,5 +30,9 @@ export default async function RegisterPage(props: { searchParams?: Record<string
   const ctx = tier === 'free' ? signupContext(source, course, { topic, blogTitle: title }) : null
   // Which free tier email sequence a blog sign up joins: the post's topic (the API only sees the source).
   const track = tier === 'free' && source.startsWith('blog-') ? ({ audits: 'audits', cpd: 'training', policy: 'policies' } as Record<string, string>)[topic] ?? '' : ''
-  return <RegisterForm initial={{ tier, source, course, code, email, gref, ctx, track }} />
+  // The home page policy check they just ran (48 hex characters) and the type of service they chose there: carried through sign up so the results are waiting.
+  const checkRaw = String(Array.isArray(q.check) ? q.check[0] : q.check ?? '').trim().toLowerCase()
+  const check = tier === 'free' && /^[a-f0-9]{48}$/.test(checkRaw) ? checkRaw : ''
+  const setting = check ? clean(q.setting, 40) : ''
+  return <RegisterForm initial={{ tier, source, course, code, email, gref, ctx, track, check, setting }} />
 }

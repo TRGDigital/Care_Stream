@@ -67,3 +67,20 @@ test('POLICY CHECK: signing up claims it, and the Free API guard lets the accoun
   assert.match(src('../middleware/freeTierGuard.ts'), /\^\\\/policy-check\\\/\[a-f0-9\]\{48\}\(\\\/claim\)\?\$/)
   assert.match(src('../app.ts'), /app\.use\('\/public\/policy-check', policyCheckPublicRouter\)/)
 })
+
+test('POLICY CHECK (web): sits under the Well-led section, shows counts only, says nothing about a rating, and carries the check through sign up', () => {
+  const web = (f: string) => fs.readFileSync(path.resolve(__dirname, '../../../web/src', f), 'utf8')
+  const home = web('components/marketing/home-page-v2.tsx')
+  assert.ok(home.indexOf('<WellLedSection />') < home.indexOf('<PolicyCheckSection />'), 'below the Well-led section')
+  const comp = web('components/marketing/policy-check-home.tsx')
+  const copy = comp.replace(/^\s*\/\/.*$/gm, '')
+  assert.doesNotMatch(copy, /[–—]/)                                   // no dashes in site copy
+  assert.doesNotMatch(copy, /CQC compliant|guarantee|rating will|your rating/i)
+  assert.match(copy, /not a statement about whether your service is compliant/)
+  assert.doesNotMatch(copy, /\.result\b|findings/)                               // the visitor card has no findings to show
+  assert.match(copy, /check=\$\{snap\.token\}/)
+  assert.match(copy, /if \(!cfg\?\.enabled\) return null/)                      // renders nothing until it is switched on
+  assert.match(web('app/(signup)/register/register-form.tsx'), /check_token: initial\.check \|\| undefined/)
+  assert.match(web('app/(auth)/verify-email/page.tsx'), /`\/policy-check\/\$\{check\}`/)
+  assert.match(web('middleware.ts'), /FREE_ALLOWED = \[[^\]]*'\/policy-check'/)
+})

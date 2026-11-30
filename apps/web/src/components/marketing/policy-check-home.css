@@ -1,17 +1,19 @@
 /* The home page policy check. Scoped under .hpage-v2 so it uses the home theme's tokens. Light and white only. */
 .hpage-v2 .pck-sec .wrap{max-width:1240px}
-.hpage-v2 .pck-sec .lede{max-width:52ch;margin-top:14px}
+.hpage-v2 .pck-sec .lede{max-width:none;margin-top:14px}
 .hpage-v2 .pck-card{margin-top:34px;background:var(--ground);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
 .hpage-v2 .pck-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
 @media(max-width:800px){.hpage-v2 .pck-row{grid-template-columns:1fr}}
 .hpage-v2 .pck-field label,.hpage-v2 .pck-label{display:block;font-weight:700;font-size:.9rem;margin-bottom:8px}
 .hpage-v2 .pck-field select{width:100%;height:54px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;background:#fff;color:var(--ink)}
-.hpage-v2 .pck-drop{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;min-height:54px;height:100%;max-height:96px;border:1.5px dashed rgba(123,63,191,.5);border-radius:14px;background:var(--accent-soft);color:var(--ink-2);font-size:.92rem;padding:10px 14px;cursor:pointer}
+.hpage-v2 .pck-drop{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;height:54px;box-sizing:border-box;border:1.5px dashed rgba(123,63,191,.5);border-radius:14px;background:var(--accent-soft);color:var(--ink-2);font-size:.92rem;padding:0 14px;cursor:pointer;overflow:hidden}
+.hpage-v2 .pck-drop span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:480px){.hpage-v2 .pck-drop{font-size:.85rem}}
 .hpage-v2 .pck-drop.on{background:#EBDDF8;border-color:var(--accent)}
 .hpage-v2 .pck-drop.has{border-style:solid;color:var(--ink);font-weight:600}
 .hpage-v2 .pck-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .hpage-v2 .pck-trap{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
-.hpage-v2 .pck-consent{display:flex;gap:10px;align-items:flex-start;margin-top:18px;font-size:.84rem;line-height:1.5;color:var(--ink-2)}
+.hpage-v2 .pck-consent{display:flex;gap:10px;align-items:flex-start;margin-top:22px;font-size:.84rem;line-height:1.5;color:var(--ink-2)}
 .hpage-v2 .pck-consent input{margin-top:3px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
 .hpage-v2 .pck-consent a{color:var(--accent);text-decoration:underline}
 .hpage-v2 .pck-bot{margin-top:14px}

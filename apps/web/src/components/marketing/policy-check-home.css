@@ -86,3 +86,13 @@
 @media(max-width:700px){.hpage-v2 .pck-checks ul{grid-template-columns:1fr}}
 .hpage-v2 .pck-checks li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem;color:var(--ink-2)}
 .hpage-v2 .pck-checks b{font-weight:700}.hpage-v2 .pck-checks b.has{color:var(--accent)}.hpage-v2 .pck-checks b.none{color:var(--good);font-weight:600}
+
+/* Phones */
+.hpage-v2 .pck-field select{box-sizing:border-box;max-width:100%}
+.hpage-v2 .pck-steps li>span:not(.pck-dot){flex:1 1 0;min-width:0}
+@media(max-width:600px){
+  .hpage-v2 .pck-doc{height:110px;max-width:150px;padding:14px 12px;gap:9px}
+  .hpage-v2 .pck-cta .pill,.hpage-v2 .pck-actions .pill{width:100%;white-space:normal;text-align:center;justify-content:center;line-height:1.3;padding-top:14px;padding-bottom:14px}
+  .hpage-v2 .pck-card{padding:18px 16px}
+  .hpage-v2 .pck-big b{font-size:3rem}
+}

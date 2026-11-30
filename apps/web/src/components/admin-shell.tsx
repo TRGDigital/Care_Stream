@@ -13,7 +13,7 @@ import { UpgradeOverlay } from './upgrade-overlay'
 import {
   LayoutDashboard, FileText, Users, BarChart2, TrendingUp, ClipboardCheck, CreditCard, MessageSquare, Settings, BookOpen, ShieldAlert, GraduationCap, ShieldCheck,
   Building2, ChevronDown, Check, Loader2, HelpCircle, ClipboardList, Menu, X, Lock, KeyRound, BadgeCheck,
-  PanelLeftClose, PanelLeftOpen, Languages, Compass, Award, Gift, Bell, CalendarDays, FlaskConical,
+  PanelLeftClose, PanelLeftOpen, Languages, Compass, Award, Gift, Bell, CalendarDays, FlaskConical, LogOut,
 } from 'lucide-react'
 import { GuidedTour } from '@/components/admin/guided-tour'
 import { FreeTourHost } from '@/components/admin/free-tours'
@@ -226,9 +226,9 @@ export function AdminShell({ userName, tenantName, children }: AdminShellProps) 
       {/* Main column */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-gray-200 bg-white px-4 md:px-6 print:hidden">
+        <header className="flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-3 md:px-6 print:hidden">
 
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-1.5 md:gap-2.5">
             {/* Hamburger — opens the nav drawer on mobile */}
             <button
               onClick={() => setMobileNav(true)}
@@ -253,11 +253,11 @@ export function AdminShell({ userName, tenantName, children }: AdminShellProps) 
             <div className="relative" ref={dropRef}>
               <button
                 onClick={() => setDropOpen(v => !v)}
-                className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-neutral-dark hover:bg-neutral-light"
+                className="flex max-w-[26vw] items-center gap-1.5 rounded-md px-1.5 py-1.5 text-sm font-semibold text-neutral-dark hover:bg-neutral-light md:max-w-none md:px-2"
               >
-                <Building2 size={14} className="text-teal" />
-                {tenantName}
-                <ChevronDown size={13} className={`text-neutral-mid transition-transform ${dropOpen ? 'rotate-180' : ''}`} />
+                <Building2 size={14} className="flex-shrink-0 text-teal" />
+                <span className="min-w-0 truncate">{tenantName}</span>
+                <ChevronDown size={13} className={`flex-shrink-0 text-neutral-mid transition-transform ${dropOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {dropOpen && (
@@ -303,7 +303,7 @@ export function AdminShell({ userName, tenantName, children }: AdminShellProps) 
               )}
             </div>
           ) : (
-            <p className="truncate text-sm font-semibold text-neutral-dark">{tenantName}</p>
+            <p className="max-w-[26vw] truncate text-sm font-semibold text-neutral-dark md:max-w-none">{tenantName}</p>
           )}
 
           {/* Live rules-based guidance, right beside the tenant name. Not on the
@@ -320,7 +320,7 @@ export function AdminShell({ userName, tenantName, children }: AdminShellProps) 
           <AdminSearch account={{ trainingOnly, policiesOnly, freeTier, multiSite }} onLocked={setLockedFeature} />
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-4 md:gap-5">
+          <div className="flex flex-shrink-0 items-center gap-2.5 md:gap-5">
             <AskButton />
             <ReleasesButton />
             <SupportMenu />
@@ -328,8 +328,10 @@ export function AdminShell({ userName, tenantName, children }: AdminShellProps) 
             <button
               onClick={() => signOut({ callbackUrl: '/login' })}
               className="text-sm font-medium text-neutral-mid hover:text-neutral-dark"
+              aria-label="Sign out"
             >
-              Sign out
+              <span className="max-md:hidden">Sign out</span>
+              <LogOut size={18} className="md:hidden" aria-hidden="true" />
             </button>
           </div>
         </header>

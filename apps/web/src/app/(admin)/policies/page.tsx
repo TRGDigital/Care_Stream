@@ -800,8 +800,8 @@ function PolicyGroup({
         <p className="px-6 py-5 text-sm text-neutral-mid">{emptyText}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm">
-            <colgroup>
+          <table className="w-full table-fixed text-sm max-md:block max-md:table-auto">
+            <colgroup className="max-md:hidden">
               <col className={showSection ? 'w-[34%]' : 'w-[50%]'} />
               {showSection && <col className="w-[16%]" />}
               <col className="w-[12%]" />
@@ -809,7 +809,7 @@ function PolicyGroup({
               <col className="w-[14%]" />
               <col className="w-[16%]" />
             </colgroup>
-            <thead>
+            <thead className="max-md:hidden">
               <tr className="border-b border-gray-100 text-left">
                 <th className="px-6 py-4 text-xs font-medium text-neutral-mid">Name</th>
                 {showSection && <th className="px-6 py-4 text-xs font-medium text-neutral-mid">Section</th>}
@@ -819,15 +819,15 @@ function PolicyGroup({
                 <th className="px-4 py-4 text-xs font-medium text-neutral-mid text-right">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-md:block">
               {policies.map((p: any) => (
                 <Fragment key={p.id}>
                 {/* While its health accordion is open the whole policy (its row and the panel under it) has a purple outline, so it is clear what is being worked on. */}
                 <tr className={healthOpen === p.id
-                  ? 'bg-purple-50/40 [&>td]:border-t-2 [&>td]:border-purple-500 [&>td:first-child]:border-l-2 [&>td:last-child]:border-r-2'
-                  : 'border-b border-gray-50 last:border-0 hover:bg-neutral-light/50'}>
-                  <td className="px-6 py-4 font-medium text-neutral-dark">
-                    <div className="group/name flex min-w-0 items-center gap-2">
+                  ? `bg-purple-50/40 [&>td]:border-t-2 [&>td]:border-purple-500 [&>td:first-child]:border-l-2 [&>td:last-child]:border-r-2 max-md:border-2 max-md:border-b-0 max-md:border-purple-500 max-md:[&>td]:border-0 ${'max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3'}`
+                  : `border-b border-gray-50 last:border-0 hover:bg-neutral-light/50 ${'max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3'}`}>
+                  <td className="px-6 py-4 font-medium text-neutral-dark max-md:block max-md:w-full max-md:px-0 max-md:py-1">
+                    <div className="group/name flex min-w-0 items-center gap-2 max-md:flex-wrap">
                       {renaming && renaming.id === p.id ? (
                         <input
                           autoFocus
@@ -843,7 +843,7 @@ function PolicyGroup({
                         />
                       ) : (
                         <>
-                          <span className="truncate">{p.name}</span>
+                          <span className="truncate max-md:whitespace-normal max-md:break-words">{p.name}</span>
                           {onRename && (
                             <button
                               type="button"
@@ -876,22 +876,22 @@ function PolicyGroup({
                     </div>
                   </td>
                   {showSection && (
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4 max-md:px-0 max-md:py-1">
                       {p.section
                         ? <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${sectionColour(p.section)}`}>{p.section}</span>
                         : <span className="text-xs italic text-neutral-mid/50">—</span>}
                     </td>
                   )}
-                  <td className="px-3 py-4">
+                  <td className="px-3 py-4 max-md:px-0 max-md:py-1">
                     <Badge variant={statusVariant(p.status)}>
                       {p.status.charAt(0).toUpperCase() + p.status.slice(1)}
                     </Badge>
                   </td>
-                  <td className="px-3 py-4 text-neutral-mid">v{p.version}</td>
-                  <td className="whitespace-nowrap px-3 py-4 text-neutral-mid">
+                  <td className="px-3 py-4 text-neutral-mid max-md:px-0 max-md:py-1">v{p.version}</td>
+                  <td className="whitespace-nowrap px-3 py-4 text-neutral-mid max-md:px-0 max-md:py-1">
                     {p.created_at ? new Date(p.created_at).toLocaleDateString('en-GB') : '—'}
                   </td>
-                  <td className="px-4 py-4 text-right">
+                  <td className="px-4 py-4 text-right max-md:ml-auto max-md:px-0 max-md:py-1">
                     <div className="flex flex-nowrap items-center justify-end gap-1">
                       {p.status === 'active' && docSummary[p.id] && onReview && (
                         <button
@@ -925,7 +925,7 @@ function PolicyGroup({
                   </td>
                 </tr>
                 {healthOpen === p.id && (
-                  <tr><td colSpan={showSection ? 6 : 5} className="border-x-2 border-b-2 border-purple-500 p-0"><PolicyHealthPanel policyId={p.id} onBusy={setHealthBusy} /></td></tr>
+                  <tr className="max-md:block"><td colSpan={showSection ? 6 : 5} className="border-x-2 border-b-2 border-purple-500 p-0 max-md:block max-md:w-full"><PolicyHealthPanel policyId={p.id} onBusy={setHealthBusy} /></td></tr>
                 )}
                 </Fragment>
               ))}

@@ -25,6 +25,9 @@ test('WELL-LED EXIT: once a visit, 14 days between, 90 days after a request; own
   assert.match(sup, /if \(sess\(SHOWN_SESSION\)\) return true/)
   assert.doesNotMatch(sup, /cs-exitq|cs-cap-exit/)   // the email capture's own flags never switch this popup off
   assert.match(src, /otherModalOpen\(\)\) return/)   // and it never stacks on another open modal
+  const om = src.slice(src.indexOf('function otherModalOpen'), src.indexOf('// Only our own flags'))
+  assert.match(om, /cs\.visibility === 'visible'/)      // a window that is only hidden with CSS (the Book a demo window) is not open
+  assert.match(om, /closest\('\[aria-hidden="true"\]'\)/)
   assert.match(src, /get\('exitpopup'\) === '1'/)    // the owner can always preview it
   assert.match(src, /sess\('cs-cap-exit', true\)/)
   assert.match(web('components/marketing/capture-overlay.tsx'), /__csWlExit\) return/)

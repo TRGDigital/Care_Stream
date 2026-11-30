@@ -34,7 +34,12 @@ export function showsWellLedExit(pathname: string): boolean {
 
 /** Another modal is on screen right now (the email offer, the demo dialog): never stack one on top of it. */
 function otherModalOpen(): boolean {
-  return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')).some(d => d.getAttribute('aria-labelledby') !== 'wlx-h' && d.offsetParent !== null)
+  // The Book a demo window is always in the page and only hidden with CSS (visibility), so "in the page" is not "open": it must be visible and not inside an aria-hidden wrapper.
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')).some(d => {
+    if (d.getAttribute('aria-labelledby') === 'wlx-h' || d.closest('[aria-hidden="true"]')) return false
+    const cs = getComputedStyle(d)
+    return cs.visibility === 'visible' && cs.display !== 'none' && Number(cs.opacity) > 0
+  })
 }
 
 // Only our own flags count. The email capture sets cs-exitq and cs-cap-exit whenever IT opens (on a timer or a scroll), which is exactly when a reader is

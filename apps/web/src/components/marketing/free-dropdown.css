@@ -49,3 +49,7 @@
 .fdrop-bar svg{color:#7B3FBF}
 .fdrop[data-open="title"] .fdrop-bar{display:inline-flex}
 .fdrop[data-open="title"] .fdrop-card{display:none}
+
+.fdrop-list .fdrop-wl{grid-column:1 / -1;margin-top:2px;padding:12px 14px;border:1px solid rgba(123,63,191,.35);border-radius:12px;background:#fff}
+.fdrop-list .fdrop-wl b{font-weight:700;color:#17121F}
+.fdrop-list .fdrop-wl a{color:#7B3FBF;font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}

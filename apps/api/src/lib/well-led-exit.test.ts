@@ -65,3 +65,11 @@ test('WELL-LED EXIT: ?exitdebug=1 shows what the browser reports, and is off oth
   assert.match(src, /get\('exitdebug'\) === '1'/); assert.match(src, /exit debug/)
   assert.match(src, /if \(!on\) return/)   // nothing is logged or shown without the switch
 })
+
+test('FREE DROPDOWN: the account overlay mentions CQC Well-led as evidence, with a link to the guide, and no dashes or rating claims', () => {
+  const src = web('components/marketing/free-dropdown.tsx').replace(/^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  assert.match(src, /Start building your evidence for CQC Well-led:/)
+  assert.match(src, /href="\/cqc-well-led\?from=free-dropdown"/)
+  assert.doesNotMatch(src, /[–—]/)
+  assert.doesNotMatch(src, /CQC compliant|guarantee|improve your rating/i)
+})

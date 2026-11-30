@@ -108,6 +108,8 @@ export function FreeDropdown() {
           <h2 className="fdrop-title">Create your free CareStream account to:</h2>
           <ul className="fdrop-list">
             {ITEMS.map(t => <li key={t}><Tick /><span>{t}</span></li>)}
+            {/* CQC Well-led: evidence FOR it, never a rating or a promise (lib/well-led.ts). */}
+            <li className="fdrop-wl"><Tick /><span><b>Start building your evidence for CQC Well-led:</b> governance, learning and improvement, inclusion and shared direction. <Link href="/cqc-well-led?from=free-dropdown" onClick={close}>See how</Link></span></li>
           </ul>
           <hr className="fdrop-rule" />
           <div className="fdrop-foot">

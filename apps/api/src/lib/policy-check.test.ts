@@ -104,3 +104,17 @@ test('POLICY CHECK: the seven wording checks match the account, a regulation is 
   assert.match(src('../app.ts'), /app\.use\('\/admin\/home-policy-test', policyCheckAdminRouter\)/)
   assert.match(web('components/platform-shell.tsx'), /label: 'Home page policy test'/)
 })
+
+test('POLICY CHECK: an allowed IP skips only the per visitor limit', async () => {
+  const { allowedIp } = await load()
+  const list = '203.0.113.7, 198.51.100.20'
+  assert.equal(allowedIp('203.0.113.7', list), true)
+  assert.equal(allowedIp('::ffff:198.51.100.20', list), true)       // the form an IPv4 address takes behind some proxies
+  assert.equal(allowedIp('203.0.113.8', list), false)
+  assert.equal(allowedIp('203.0.113.7', ''), false)                  // nothing allowed when the setting is empty
+  assert.equal(allowedIp(undefined, list), false)
+  const pub = src('../routes/policy-check-public.ts')
+  assert.match(pub, /!allowedIp\(req\.ip\) && \(await/)                // only the per visitor count is skipped
+  assert.match(pub, /DAILY_CAP\(\)\) \{ err\(res, 'BUSY'/)             // the daily cap still applies
+  assert.doesNotMatch(pub, /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/)       // no address written into the code
+})

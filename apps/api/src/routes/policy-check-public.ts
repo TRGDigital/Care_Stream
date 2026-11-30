@@ -36,6 +36,13 @@ export function sniff(name: string, buf: Buffer): SupportedMimeType | null {
   return null
 }
 
+/** IP addresses (POLICY_CHECK_ALLOW_IPS, comma separated) that skip the two a day limit, for the owner's own testing. The daily cap, the virus scan and the bot check still apply. The addresses live in the setting, never in the code. */
+export function allowedIp(ip: string | undefined, list = process.env.POLICY_CHECK_ALLOW_IPS ?? ''): boolean {
+  const clean = (s: string) => s.trim().replace(/^::ffff:/i, '')
+  const me = clean(ip ?? '')
+  return !!me && list.split(',').map(clean).filter(Boolean).includes(me)
+}
+
 const ipHash = (req: Request) => crypto.createHash('sha256').update(`${req.ip ?? ''}|${process.env.JWT_SECRET ?? 'policy-check'}`).digest('hex').slice(0, 40)
 
 async function botOk(token: string | undefined, ip: string | undefined): Promise<boolean> {
@@ -86,7 +93,7 @@ policyCheckPublicRouter.post('/', (req, res, next) => { if (!enabled()) { err(re
     void sweep()
     const since = new Date(Date.now() - DAY)
     if ((await (prisma as any).policyCheckTrial.count({ where: { created_at: { gte: since } } })) >= DAILY_CAP()) { err(res, 'BUSY', 'The policy check is very busy today. Please try again tomorrow, or create a free account and upload your policy there.', 503); return }
-    if ((await (prisma as any).policyCheckTrial.count({ where: { ip_hash: ipHash(req), created_at: { gte: since } } })) >= PER_VISITOR_PER_DAY) { err(res, 'LIMIT', 'You have used today\'s free policy checks. Create a free account to check more.', 429); return }
+    if (!allowedIp(req.ip) && (await (prisma as any).policyCheckTrial.count({ where: { ip_hash: ipHash(req), created_at: { gte: since } } })) >= PER_VISITOR_PER_DAY) { err(res, 'LIMIT', 'You have used today\'s free policy checks. Create a free account to check more.', 429); return }
 
     const mime = sniff(file.originalname, file.buffer)
     if (!mime || !isSupportedMimeType(mime)) { err(res, 'FILE_TYPE', 'Please upload a Word (.docx), PDF, or text file.', 400); return }

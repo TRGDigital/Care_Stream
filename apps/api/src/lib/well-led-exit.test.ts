@@ -21,7 +21,11 @@ test('WELL-LED EXIT: once a visit, 14 days between, 90 days after a request; own
   const src = web('components/marketing/well-led-exit.tsx')
   assert.match(src, /watchTopExit\(/)   // the shared rule, not a private one
   assert.match(src, /REPEAT_DAYS = 14/); assert.match(src, /DONE_DAYS = 90/); assert.match(src, /MIN_MS = 8000/)
-  assert.match(src, /sess\(SHOWN_SESSION\) \|\| sess\('cs-cap-exit'\) \|\| sess\('cs-exitq'\)/)
+  const sup = src.slice(src.indexOf('function suppressed'), src.indexOf('type Values'))
+  assert.match(sup, /if \(sess\(SHOWN_SESSION\)\) return true/)
+  assert.doesNotMatch(sup, /cs-exitq|cs-cap-exit/)   // the email capture's own flags never switch this popup off
+  assert.match(src, /otherModalOpen\(\)\) return/)   // and it never stacks on another open modal
+  assert.match(src, /get\('exitpopup'\) === '1'/)    // the owner can always preview it
   assert.match(src, /sess\('cs-cap-exit', true\)/)
   assert.match(web('components/marketing/capture-overlay.tsx'), /__csWlExit\) return/)
   assert.match(web('components/marketing/capture-overlay.tsx'), /watchTopExit\(/)   // the email capture exit uses the same rule

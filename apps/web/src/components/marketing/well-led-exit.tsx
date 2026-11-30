@@ -32,8 +32,15 @@ export function showsWellLedExit(pathname: string): boolean {
   return showsWellLedBanner(p)
 }
 
+/** Another modal is on screen right now (the email offer, the demo dialog): never stack one on top of it. */
+function otherModalOpen(): boolean {
+  return Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')).some(d => d.getAttribute('aria-labelledby') !== 'wlx-h' && d.offsetParent !== null)
+}
+
+// Only our own flags count. The email capture sets cs-exitq and cs-cap-exit whenever IT opens (on a timer or a scroll), which is exactly when a reader is
+// most likely to leave, so they must not switch this popup off: on these pages the exit is ours.
 function suppressed(): boolean {
-  if (sess(SHOWN_SESSION) || sess('cs-cap-exit') || sess('cs-exitq')) return true
+  if (sess(SHOWN_SESSION)) return true
   const s = store.get()
   if (!s) return false
   return Date.now() - s.at < (s.done ? DONE_DAYS : REPEAT_DAYS) * 86400000
@@ -56,7 +63,7 @@ export function WellLedExit() {
   const st = statementFor(topic)
 
   const show = useCallback(() => {
-    if (suppressed()) return
+    if (suppressed() || otherModalOpen()) return
     sess(SHOWN_SESSION, true)
     sess('cs-cap-exit', true)     // the email capture exit stays away for this visit
     sess('cs-exitq', true)
@@ -91,6 +98,16 @@ export function WellLedExit() {
     return () => { stopWatch(); window.removeEventListener('scroll', onScroll) }
   }, [eligible, show])
 
+  // Preview, only with ?exitpopup=1 in the address: opens it after a moment whatever has happened this visit, and records nothing, so the owner can always see it.
+  useEffect(() => {
+    if (!eligible) return
+    let on = false
+    try { on = new URLSearchParams(window.location.search).get('exitpopup') === '1' } catch { /* ignore */ }
+    if (!on) return
+    const t = setTimeout(() => setOpen(true), 1200)
+    return () => clearTimeout(t)
+  }, [eligible, pathname])
+
   // Diagnostic, only with ?exitdebug=1 in the address: logs every real mouse leave and why the popup did or did not open.
   useEffect(() => {
     if (!eligible) return
@@ -99,7 +116,7 @@ export function WellLedExit() {
     if (!on) return
     const t0 = Date.now()
     const push = (m: string) => setDbg(d => [`${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`, ...(d ?? [])].slice(0, 12))
-    setDbg([`listening on ${pathname}; coarse pointer: ${isMobile()}; suppressed: ${suppressed()}; flags wl=${sess(SHOWN_SESSION)} cap=${sess('cs-cap-exit')} q=${sess('cs-exitq')}`])
+    setDbg([`listening on ${pathname}; coarse pointer: ${isMobile()}; suppressed: ${suppressed()}; flags wl=${sess(SHOWN_SESSION)} (email capture flags cap=${sess('cs-cap-exit')} q=${sess('cs-exitq')} are ignored); another modal open: ${otherModalOpen()}`])
     const log = (kind: string) => (e: MouseEvent) => push(`${kind} y=${e.clientY} x=${e.clientX} relatedTarget=${e.relatedTarget ? 'element' : 'null'} ready=${Date.now() - t0 >= MIN_MS}`)
     const a = log('mouseout'), b = log('mouseleave(html)'), c = () => push('window blur'), d = () => push(`visibility ${document.visibilityState}`)
     document.addEventListener('mouseout', a); document.documentElement.addEventListener('mouseleave', b)

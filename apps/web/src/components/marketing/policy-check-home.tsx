@@ -12,7 +12,10 @@ import './policy-check-home.css'
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 const PUB = `${API_URL}/public/policy-check`
 
-type Counts = { words: number; regs_in_scope: number; regs_checked: number; points_checked: number; points_missing: number; out_of_date: number; wording: number; total: number }
+type Counts = { words: number; regs_in_scope: number; regs_checked: number; reg_names?: string[]; points_checked: number; points_missing: number; out_of_date: number; wording: number; wording_checks?: Array<{ key: string; label: string; count: number }>; total: number }
+
+// The seven wording checks, shown while the engine reads the wording and again with their counts on the result.
+const WORDING_CHECKS = ['Vague or ambiguous wording', 'Unclear responsibilities', 'Passive language', 'Missing escalation routes', 'Undefined timeframes', 'Generic statements without practical instructions', 'Excessive jargon']
 type Snap = { token: string; status: 'running' | 'done' | 'failed'; policy_name: string; setting: string; setting_label: string; steps: Array<{ label: string; state: 'todo' | 'running' | 'done' | 'skipped' }>; progress: { done: number; total: number }; counts: Counts | null; error: string | null }
 type Cfg = { enabled: boolean; turnstile_site_key: string | null; settings: Array<{ key: string; label: string }> }
 
@@ -149,6 +152,9 @@ export function PolicyCheckSection() {
                     <li key={i} className={s.state}>
                       <span className="pck-dot">{s.state === 'done' ? <Tick /> : s.state === 'skipped' ? '' : s.state === 'running' ? <b className="pck-spin" /> : ''}</span>
                       <span>{s.label}</span>
+                      {s.state === 'running' && /wording/i.test(s.label) && (
+                        <ul className="pck-sub">{WORDING_CHECKS.map(w => <li key={w}><i />{w}</li>)}</ul>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -177,10 +183,16 @@ export function PolicyCheckSection() {
                   <li><span>Wording that could be clearer or more specific</span><b>{snap.counts.wording}</b></li>
                 </ul>
               </div>
+              {snap.counts.wording_checks && snap.counts.wording_checks.length > 0 && (
+                <div className="pck-checks">
+                  <p>Wording checks</p>
+                  <ul>{snap.counts.wording_checks.map(c => <li key={c.key}><span>{c.label}</span><b className={c.count ? 'has' : 'none'}>{c.count || 'none'}</b></li>)}</ul>
+                </div>
+              )}
               <p className="pck-scope">
                 {snap.counts.regs_checked > 0
-                  ? `Checked against ${snap.counts.regs_checked} of the ${snap.counts.regs_in_scope} regulations that apply to your service, ${snap.counts.points_checked} points in all.`
-                  : `We could not match this policy to one regulation, so we checked its wording and its dates. ${snap.counts.regs_in_scope} regulations apply to your service.`}
+                  ? `Checked against ${snap.counts.regs_checked === 1 ? 'the regulation this policy is about' : `the ${snap.counts.regs_checked} regulations this policy is about`}${snap.counts.reg_names && snap.counts.reg_names.length ? `: ${snap.counts.reg_names.join('; ')}` : ''}, ${snap.counts.points_checked} points in all. ${snap.counts.regs_in_scope} regulations apply to your service.`
+                  : `None of the ${snap.counts.regs_in_scope} regulations that apply to your service deals directly with the subject of this policy, so we checked its wording and its dates. A free account checks it alongside all your other policies.`}
               </p>
               <div className="pck-locked" aria-hidden="true">
                 <span className="pck-lockic"><Lock /></span>

@@ -84,3 +84,23 @@ test('POLICY CHECK (web): sits under the Well-led section, shows counts only, sa
   assert.match(web('app/(auth)/verify-email/page.tsx'), /`\/policy-check\/\$\{check\}`/)
   assert.match(web('middleware.ts'), /FREE_ALLOWED = \[[^\]]*'\/policy-check'/)
 })
+
+test('POLICY CHECK: the seven wording checks match the account, a regulation is always looked for, and usage stays visible after clean up', async () => {
+  const { HEALTH_CHECKS } = await import('../services/policy-testing/clarity')
+  const web = (f: string) => fs.readFileSync(path.resolve(__dirname, '../../../web/src', f), 'utf8')
+  const home = web('components/marketing/policy-check-home.tsx')
+  const listed = (home.match(/const WORDING_CHECKS = \[([^\]]*)\]/)?.[1] ?? '').split(/',\s*'/).map(s => s.replace(/^'|'$/g, '').trim())
+  assert.deepEqual(listed, HEALTH_CHECKS.map(c => c.label))            // the same seven, in the same words, as Policy health in an account
+  const eng = src('../services/policy-check/engine.ts')
+  assert.match(eng, /pickByTopic\(checkable/)                          // when the title does not decide it, the topic does
+  assert.match(eng, /checkBands\(r\.findings, r\.metrics\.words\)/)
+  assert.match(eng, /CANDIDATE_FLOOR = 0\.35/); assert.match(eng, /MAX_REGULATIONS = 3/)
+  const pub = src('../routes/policy-check-public.ts')
+  assert.doesNotMatch(pub, /policyCheckTrial\.deleteMany/)             // never deleted outright: the platform keeps the counts
+  assert.match(pub, /data: \{ policy_name: '', result: \{\}, plan: \[\], state: \{\} \}/)
+  const admin = src('../routes/policy-check-admin.ts')
+  assert.match(admin, /policyCheckAdminRouter\.use\(requirePlatformAdmin\)/)
+  assert.doesNotMatch(admin, /result: true/)                           // the console reads counts, never findings
+  assert.match(src('../app.ts'), /app\.use\('\/admin\/home-policy-test', policyCheckAdminRouter\)/)
+  assert.match(web('components/platform-shell.tsx'), /label: 'Home page policy test'/)
+})

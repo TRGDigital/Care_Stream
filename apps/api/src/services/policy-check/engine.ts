@@ -14,19 +14,20 @@ import { resolveServiceProfile, regulationAppliesToTenant } from '../../lib/serv
 import { isPolicyDocument } from '../../lib/document-kind'
 import { assessElements, candidateScore, tokenSet, type Reg } from '../analytics/regulation-coverage'
 import { lintPolicyText, loadActiveSignals } from '../analytics/policy-lint'
-import { analyseClarity } from '../policy-testing/clarity'
+import { analyseClarity, checkBands } from '../policy-testing/clarity'
 
 export const MAX_TEXT_CHARS = 40_000        // the first ~6,000 words: bounds the cost of one check
 export const MIN_TEXT_CHARS = 600
-export const MAX_REGULATIONS = 2           // the regulations the policy is most clearly about
-export const CANDIDATE_FLOOR = 0.6
+export const MAX_REGULATIONS = 3           // the regulations the policy is most clearly about
+export const CANDIDATE_FLOOR = 0.35        // a wide net: the subject question below is what makes it precise
+const SHORTLIST = 6
 const HAIKU = 'claude-haiku-4-5-20251001'
 
 export type StepState = 'todo' | 'running' | 'done' | 'skipped'
 export interface PlanStep { key: string; label: string; state: StepState; reg?: string }
-export interface Counts { words: number; regs_in_scope: number; regs_checked: number; points_checked: number; points_missing: number; out_of_date: number; wording: number; total: number }
+export interface Counts { words: number; regs_in_scope: number; regs_checked: number; reg_names: string[]; points_checked: number; points_missing: number; out_of_date: number; wording: number; wording_checks: Array<{ key: string; label: string; count: number }>; total: number }
 
-const emptyCounts = (words = 0): Counts => ({ words, regs_in_scope: 0, regs_checked: 0, points_checked: 0, points_missing: 0, out_of_date: 0, wording: 0, total: 0 })
+const emptyCounts = (words = 0): Counts => ({ words, regs_in_scope: 0, regs_checked: 0, reg_names: [], points_checked: 0, points_missing: 0, out_of_date: 0, wording: 0, wording_checks: [], total: 0 })
 const tally = (c: Counts): Counts => ({ ...c, total: c.points_missing + c.out_of_date + c.wording })
 
 export const BASE_PLAN: PlanStep[] = [
@@ -62,6 +63,20 @@ async function isAbout(reg: Reg, policyName: string, opening: string): Promise<b
   } catch { return false }
 }
 
+/** When the title and opening do not point at a regulation, ask which of the regulations that apply this policy is mainly about. It may say none: a policy that no regulation deals with is not forced onto one. */
+async function pickByTopic(regs: Reg[], policyName: string, opening: string): Promise<Reg[]> {
+  const list = regs.map((r, i) => `${i + 1}. ${r.official_name}`).join('\n')
+  try {
+    const out = await callClaude(
+      'You match a UK care service policy to the regulations or statutory duties it is mainly about. You are given a numbered list. Choose up to three numbers whose subject the policy genuinely deals with. A policy about annual leave deals with the working time and holiday rules; a policy about infection control deals with infection prevention. Choose none if nothing on the list deals with the policy\'s subject. Reply only with JSON, for example {"numbers":[4,17]} or {"numbers":[]}.',
+      `POLICY TITLE: ${policyName}\nOPENING OF THE POLICY:\n${opening}\n\nREGULATIONS THAT APPLY TO THIS SERVICE:\n${list}`,
+      { model: HAIKU, maxTokens: 80, temperature: 0, feature: 'policy_check' })
+    const m = out.match(/"numbers"\s*:\s*\[([^\]]*)\]/)
+    const nums = (m?.[1] ?? '').split(',').map(x => parseInt(x.trim(), 10)).filter(n => Number.isInteger(n) && n >= 1 && n <= regs.length)
+    return [...new Set(nums)].slice(0, MAX_REGULATIONS).map(n => regs[n - 1])
+  } catch { return [] }
+}
+
 async function stepRead(t: Trial): Promise<void> {
   const text = t.text_body ?? ''
   t.counts = emptyCounts(wordCount(text))
@@ -78,16 +93,19 @@ async function stepScope(t: Trial): Promise<void> {
   const inScope = all.filter(r => regulationAppliesToTenant(r, setting, profile))
   t.counts.regs_in_scope = inScope.length
   const pol = { id: t.id, name: t.policy_name, tokens: tokenSet(`${t.policy_name} ${text.slice(0, 1500)}`) }
-  const ranked = inScope.filter(r => (r.required_elements ?? []).length > 0)
-    .map(r => ({ r, s: candidateScore(r, pol) })).filter(x => x.s >= CANDIDATE_FLOOR).sort((a, b) => b.s - a.s).slice(0, MAX_REGULATIONS + 2)
+  const checkable = inScope.filter(r => (r.required_elements ?? []).length > 0)
+  const ranked = checkable.map(r => ({ r, s: candidateScore(r, pol) })).filter(x => x.s >= CANDIDATE_FLOOR).sort((a, b) => b.s - a.s).slice(0, SHORTLIST)
   const opening = text.slice(0, 1500)
-  const chosen: Reg[] = []
-  for (const { r } of ranked) { if (chosen.length >= MAX_REGULATIONS) break; if (await isAbout(r, t.policy_name, opening)) chosen.push(r) }
+  const verdicts = await Promise.all(ranked.map(async x => (await isAbout(x.r, t.policy_name, opening)) ? x.r : null))
+  let chosen: Reg[] = verdicts.filter((r): r is Reg => !!r).slice(0, MAX_REGULATIONS)
+  t.state.matched_by = chosen.length ? 'title' : null
+  if (!chosen.length) { chosen = await pickByTopic(checkable, t.policy_name, opening); t.state.matched_by = chosen.length ? 'topic' : 'none' }
   const regSteps: PlanStep[] = chosen.map(r => ({ key: `cov:${r.reference_key}`, label: `Checking it against ${r.official_name}`, state: 'todo', reg: r.reference_key }))
   const at = t.plan.findIndex(p => p.key === 'outofdate')
   t.plan.splice(at, 0, ...regSteps)
   t.state.regs = Object.fromEntries(chosen.map(r => [r.reference_key, { key: r.reference_key, name: r.official_name }]))
   t.counts.regs_checked = chosen.length
+  t.counts.reg_names = chosen.map(r => r.official_name)
 }
 
 async function stepCoverage(t: Trial, key: string): Promise<void> {
@@ -116,6 +134,7 @@ async function stepWording(t: Trial): Promise<void> {
   if (!r) throw new Error('could not read the wording')
   t.result.wording = { findings: r.findings, summary: r.summary, band: r.band }
   t.counts.wording = r.findings.length
+  t.counts.wording_checks = checkBands(r.findings, r.metrics.words).map(c => ({ key: c.key, label: c.label, count: c.count }))   // counts for each of the seven checks, safe to show before sign up
 }
 
 /** Runs the next step of a trial in place. Returns the key it ran, or null when everything is done. Throws if the step failed (the caller marks it). */

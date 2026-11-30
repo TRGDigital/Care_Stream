@@ -73,6 +73,7 @@ import { publicImageAltsRouter } from './routes/image-alts'
 import { marketingPublicRouter } from './routes/marketing-public'
 import { policyCheckPublicRouter } from './routes/policy-check-public'
 import { policyCheckRouter } from './routes/policy-check'
+import { policyCheckAdminRouter } from './routes/policy-check-admin'
 import { publicWebsiteChatRouter, websiteChatAdminRouter } from './routes/website-chat'
 import { onboardingPublicRouter } from './routes/onboarding-public'
 import { lpPublicRouter } from './routes/lp-public'
@@ -170,6 +171,7 @@ app.use('/auth', authRouter)
 app.use('/admin/onboarding-templates', onboardingTemplatesRouter)
 app.use('/admin/user-cases', userCasesAdminRouter)
 app.use('/admin/scenarios', scenariosAdminRouter)
+app.use('/admin/home-policy-test', policyCheckAdminRouter)   // owner only: how the home page policy check is used
 app.use('/admin/policy-testing', policyTestingAdminRouter)   // owner only: scenarios, the judging map and results
 app.use('/admin/service-pages', servicePagesAdminRouter)
 app.use('/admin/email-previews', emailPreviewsAdminRouter)   // owner-only: send one sample person-led email to a team address

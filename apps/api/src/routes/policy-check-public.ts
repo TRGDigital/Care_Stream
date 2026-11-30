@@ -64,7 +64,8 @@ function snapshot(t: any) {
 
 async function sweep(): Promise<void> {
   const week = new Date(Date.now() - RETENTION_DAYS * DAY), day = new Date(Date.now() - DAY)
-  await (prisma as any).policyCheckTrial.deleteMany({ where: { created_at: { lt: week }, tenant_id: null } }).catch(() => undefined)
+  // After 7 days an unclaimed check keeps only its counts, so the platform can still see usage: the name, findings and steps are scrubbed. Never deleted outright.
+  await (prisma as any).policyCheckTrial.updateMany({ where: { created_at: { lt: week }, tenant_id: null, policy_name: { not: '' } }, data: { policy_name: '', result: {}, plan: [], state: {} } }).catch(() => undefined)
   await (prisma as any).policyCheckTrial.updateMany({ where: { created_at: { lt: day }, text_body: { not: null } }, data: { text_body: null } }).catch(() => undefined)
 }
 

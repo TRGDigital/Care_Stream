@@ -19,6 +19,7 @@ const NAV_GROUPS: Array<{ title: string | null; items: Array<{ href: string; lab
       { href: '/platform/dashboard',       label: 'Dashboard',        Icon: LayoutDashboard },
       { href: '/platform/live-chat',       label: 'Live Chat',        Icon: MessagesSquare  },
       { href: '/platform/site-activity',   label: 'Site activity',    Icon: MousePointerClick },
+      { href: '/platform/home-policy-test', label: 'Home page policy test', Icon: FileCheck2 },
     ],
   },
   {

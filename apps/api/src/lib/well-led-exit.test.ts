@@ -80,3 +80,18 @@ test('FREE DROPDOWN: the account overlay mentions CQC Well-led as evidence, with
   assert.doesNotMatch(src, /[–—]/)
   assert.doesNotMatch(src, /CQC compliant|guarantee|improve your rating/i)
 })
+
+test('EXIT POPUP TRACKING: anonymous events, internal addresses left out, and the console numbers', () => {
+  const api = fs.readFileSync(path.resolve(__dirname, '../routes/exit-popup.ts'), 'utf8')
+  assert.match(api, /z\.enum\(EVENTS\)/); assert.match(api, /\['shown', 'engaged', 'closed', 'submitted'\]/)
+  assert.match(api, /internal: allowedIp\(req\.ip\)/)                      // the owner's own tests are marked, and left out of the numbers
+  assert.match(api, /const real = rows\.filter\(r => !r\.internal\)/)
+  assert.match(api, /res\.status\(204\)\.end\(\)/)                         // tracking never errors back to the page
+  assert.doesNotMatch(api, /\bemail\b|ip_hash|user_agent/)               // nothing that identifies a person is stored
+  assert.match(api, /subject: 'CQC Well-led popup'/)                        // the real leads are counted alongside
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../app.ts'), 'utf8'), /app\.use\('\/admin\/exit-popup', exitPopupAdminRouter\)/)
+  const pop = web('components/marketing/well-led-exit.tsx')
+  assert.match(pop, /track\('shown', ctx\(\)\)/); assert.match(pop, /track\('closed', ctx\(\)\)/); assert.match(pop, /track\('engaged', ctx\(\)\)/); assert.match(pop, /track\('submitted', ctx\(\)\)/)
+  assert.match(pop, /animate-ping[^"]*motion-reduce:animate-none/)          // the pulsing green dot, still when the visitor prefers reduced motion
+  assert.match(web('components/platform-shell.tsx'), /label: 'Exit popup'/)
+})

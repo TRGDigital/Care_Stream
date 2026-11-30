@@ -1170,6 +1170,25 @@ model PolicyCheckTrial {
   @@map("policy_check_trials")
 }
 
+// How the CQC Well-led exit popup performs: one row per thing that happened (shown, engaged, closed, submitted). Anonymous: a random id per browser visit, a page path, no personal data.
+model ExitPopupEvent {
+  id         String   @id @default(uuid())
+  popup      String   @default("well_led_demo")
+  event      String
+  sid        String
+  page       String   @default("")
+  topic      String   @default("")
+  device     String   @default("desktop")
+  trigger    String   @default("mouse")
+  secs       Int      @default(0)
+  internal   Boolean  @default(false)
+  created_at DateTime @default(now())
+
+  @@index([created_at])
+  @@index([sid])
+  @@map("exit_popup_events")
+}
+
 model PolicyHealthCheck {
   id              String   @id @default(uuid())
   tenant_id       String

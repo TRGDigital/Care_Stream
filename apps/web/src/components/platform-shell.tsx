@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { clearPlatformToken, createPlatformClient, getPlatformToken } from '@/lib/platform-api'
 import {
   LayoutDashboard, MousePointerClick, Building2, BarChart2, BookOpen, FileText, LogOut, Sparkles, PoundSterling, Newspaper, ShieldCheck, ClipboardCheck, LineChart, UserPlus, GraduationCap, Mail, Lightbulb, Award, Languages, MessageSquareText, SearchCheck, ListChecks, LifeBuoy, ShoppingCart, Milestone,
-  Scale, ImageIcon, FileCheck2, MessagesSquare, DatabaseZap, FlaskConical,
+  Scale, ImageIcon, FileCheck2, MessagesSquare, DatabaseZap, FlaskConical, DoorOpen,
 } from 'lucide-react'
 
 // Grouped so related tools sit together: business first, then the training shop,
@@ -20,6 +20,7 @@ const NAV_GROUPS: Array<{ title: string | null; items: Array<{ href: string; lab
       { href: '/platform/live-chat',       label: 'Live Chat',        Icon: MessagesSquare  },
       { href: '/platform/site-activity',   label: 'Site activity',    Icon: MousePointerClick },
       { href: '/platform/home-policy-test', label: 'Home page policy test', Icon: FileCheck2 },
+      { href: '/platform/exit-popup',      label: 'Exit popup',       Icon: DoorOpen },
     ],
   },
   {

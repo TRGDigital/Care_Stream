@@ -18,6 +18,23 @@ const MIN_MS = 8000                       // not before they have had a proper l
 const REPEAT_DAYS = 14
 const DONE_DAYS = 90
 
+/** Anonymous tracking so the platform console can show how the popup performs: what happened, on which page, a random id for this visit. Never the visitor's details. */
+let visitId = ''
+function sid(): string {
+  if (visitId) return visitId
+  try { visitId = sessionStorage.getItem('cs-wl-sid') || '' } catch { /* blocked */ }
+  if (!visitId) { visitId = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b => (b % 36).toString(36)).join(''); try { sessionStorage.setItem('cs-wl-sid', visitId) } catch { /* blocked */ } }
+  return visitId
+}
+function track(event: 'shown' | 'engaged' | 'closed' | 'submitted', o: { page: string; topic: string; trigger: 'mouse' | 'scroll'; secs: number }) {
+  try {
+    fetch(`${API_URL}/public/exit-popup/event`, {
+      method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, sid: sid(), page: o.page, topic: o.topic, device: isMobile() ? 'phone' : 'desktop', trigger: o.trigger, secs: o.secs }),
+    }).catch(() => undefined)
+  } catch { /* tracking is never in the way */ }
+}
+
 const store = {
   get(): { at: number; done: boolean } | null { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || 'null') } catch { return null } },
   set(done: boolean) { try { localStorage.setItem(SEEN_KEY, JSON.stringify({ at: Date.now(), done })) } catch { /* blocked */ } },
@@ -66,15 +83,26 @@ export function WellLedExit() {
   const firstRef = useRef<HTMLInputElement>(null)
   const topic = topicForPath(pathname)
   const st = statementFor(topic)
+  const trig = useRef<'mouse' | 'scroll'>('mouse')       // what opened it, for the numbers
+  const mounted = useRef(Date.now())
+  const real = useRef(false)                              // opened by a real exit (not the ?exitpopup=1 preview): only those are counted
+  const engagedSent = useRef(false)
+  const latest = useRef({ page: pathname, topic })
+  latest.current = { page: pathname, topic }
+  const doneRef = useRef(false)                            // a demo was requested: closing afterwards is not a dismissal
+  const ctx = () => ({ ...latest.current, trigger: trig.current, secs: Math.round((Date.now() - mounted.current) / 1000) })
 
-  const show = useCallback(() => {
+  const show = useCallback((how: 'mouse' | 'scroll') => {
     if (suppressed() || otherModalOpen()) return
     sess(SHOWN_SESSION, true)
     sess('cs-cap-exit', true)     // the email capture exit stays away for this visit
     sess('cs-exitq', true)
     store.set(false)
+    trig.current = how; real.current = true; engagedSent.current = false; doneRef.current = false
     setOpen(true)
+    track('shown', ctx())
   }, [])
+
 
   // Tell the email capture overlay this page's exit is ours (it checks the flag on mouse leave).
   useEffect(() => {
@@ -89,7 +117,7 @@ export function WellLedExit() {
     const start = Date.now()
     const ready = () => Date.now() - start >= MIN_MS
     // The shared rule (lib/exit-intent.ts): leaving the window through the top, allowing for where a fast real mouse stops reporting.
-    const stopWatch = watchTopExit(() => { if (!ready() || isMobile()) return; show() })
+    const stopWatch = watchTopExit(() => { if (!ready() || isMobile()) return; show('mouse') })
     let maxY = 0, lastY = window.scrollY, upRun = 0
     const onScroll = () => {
       if (!isMobile() || !ready()) return
@@ -97,7 +125,7 @@ export function WellLedExit() {
       maxY = Math.max(maxY, y)
       upRun = y < lastY ? upRun + (lastY - y) : 0
       lastY = y
-      if (h > 0 && maxY / h > 0.6 && upRun > 350) show()
+      if (h > 0 && maxY / h > 0.6 && upRun > 350) show('scroll')
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { stopWatch(); window.removeEventListener('scroll', onScroll) }
@@ -129,7 +157,10 @@ export function WellLedExit() {
     return () => { document.removeEventListener('mouseout', a); document.documentElement.removeEventListener('mouseleave', b); window.removeEventListener('blur', c); document.removeEventListener('visibilitychange', d) }
   }, [eligible, pathname])
 
-  const close = useCallback(() => { setOpen(false) }, [])
+  const close = useCallback(() => {
+    if (real.current && !doneRef.current) { track('closed', ctx()); real.current = false }   // once per opening
+    setOpen(false)
+  }, [])
 
   useEffect(() => {
     if (!open) return
@@ -164,6 +195,8 @@ export function WellLedExit() {
       })
       if (!res.ok) throw new Error('failed')
       store.set(true)
+      doneRef.current = true
+      if (real.current) track('submitted', ctx())
       setDone(true)
     } catch {
       setError('Something went wrong. Please try again, or email hello@carestreamai.com.')
@@ -184,17 +217,23 @@ export function WellLedExit() {
         <button type="button" onClick={close} aria-label="Close" className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-neutral-mid hover:bg-white"><X size={18} /></button>
         {done ? (
           <div role="status" className="py-6 text-center">
-            <span className="inline-block rounded-full border border-teal bg-white px-3 py-1 text-xs font-semibold text-teal-dark">CQC Well-led</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal bg-white px-3 py-1 text-xs font-semibold text-teal-dark">
+              <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-600" /></span>
+              CQC Well-led
+            </span>
             <h2 id="wlx-h" className="mt-3 text-2xl font-extrabold text-neutral-dark">Thank you, request received</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-mid">We will email you within one business day to agree a time for your walkthrough.</p>
             <button type="button" onClick={close} className="mt-6 rounded-full bg-teal px-6 py-3 text-sm font-semibold text-white hover:bg-teal-dark">Back to the page</button>
           </div>
         ) : (
           <>
-            <span className="inline-block rounded-full border border-teal bg-white px-3 py-1 text-xs font-semibold text-teal-dark">CQC Well-led · {st.cqcName}</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal bg-white px-3 py-1 text-xs font-semibold text-teal-dark">
+              <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-green-600" /></span>
+              CQC Well-led · {st.cqcName}
+            </span>
             <h2 id="wlx-h" className="mt-3 pr-8 text-2xl font-extrabold leading-tight text-neutral-dark">Before you go: can you show CQC you are well led?</h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-mid">See how CareStream builds your Well-led evidence in a 30 minute walkthrough, using your own policies. No pressure, just the product.</p>
-            <form onSubmit={submit} className="mt-5 space-y-3">
+            <form onSubmit={submit} onFocus={() => { if (real.current && !engagedSent.current) { engagedSent.current = true; track('engaged', ctx()) } }} className="mt-5 space-y-3">
               <input ref={firstRef} className={input} name="name" type="text" required autoComplete="name" placeholder="Full name" aria-label="Full name" value={v.name} onChange={e => setV({ ...v, name: e.target.value })} />
               <input className={input} name="email" type="email" required autoComplete="email" placeholder="Work email" aria-label="Work email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} />
               <input className={input} name="organisation" type="text" required autoComplete="organization" placeholder="Your care service" aria-label="Your care service" value={v.organisation} onChange={e => setV({ ...v, organisation: e.target.value })} />

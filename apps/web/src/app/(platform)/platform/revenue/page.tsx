@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePlatformAuth } from '@/hooks/use-platform-auth'
 import { createPlatformClient, type RevenueData } from '@/lib/platform-api'
 import { PlatformShell } from '@/components/platform-shell'
-import { AlertCircle, Building2, CreditCard, Loader2, TrendingUp, Zap } from 'lucide-react'
+import { AlertCircle, Building2, CheckCircle2, Loader2, RefreshCw, TrendingUp, Wallet, Zap } from 'lucide-react'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -27,17 +27,37 @@ function penceExact(p: number | null) {
   }).format(p / 100)
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    active:    'bg-green-100 text-green-700',
-    trialling: 'bg-blue-100 text-blue-700',
-    past_due:  'bg-orange-100 text-orange-700',
-    cancelled: 'bg-gray-100  text-gray-600',
-  }
+const BILLING: Record<string, { label: string; cls: string }> = {
+  paid:      { label: 'Paying',    cls: 'bg-green-100 text-green-700' },
+  past_due:  { label: 'Past due',  cls: 'bg-orange-100 text-orange-700' },
+  trial:     { label: 'Trial',     cls: 'bg-blue-100 text-blue-700' },
+  comped:    { label: 'Comped',    cls: 'bg-purple-100 text-purple-700' },
+  cancelled: { label: 'Cancelled', cls: 'bg-gray-100 text-gray-600' },
+  none:      { label: 'No plan',   cls: 'bg-gray-100 text-gray-500' },
+}
+function BillingBadge({ b }: { b: string }) {
+  const m = BILLING[b] ?? BILLING.none
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${m.cls}`}>{m.label}</span>
+}
+
+/** Plain bars, no chart library: one bar per period, the tallest fills the height. */
+function Bars({ rows, label }: { rows: Array<{ key: string; value: number; tip: string }>; label: (k: string) => string }) {
+  const max = Math.max(1, ...rows.map(r => r.value))
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${map[status] ?? 'bg-gray-100 text-gray-600'}`}>
-      {status.replace('_', ' ')}
-    </span>
+    <div>
+      <div className="flex h-40 items-end gap-1">
+        {rows.map(r => (
+          <div key={r.key} className="group relative flex h-full flex-1 items-end" title={r.tip}>
+            <div className={`w-full rounded-t ${r.value > 0 ? 'bg-teal' : 'bg-gray-100'}`} style={{ height: `${Math.max(r.value > 0 ? 4 : 1, (r.value / max) * 100)}%` }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-1 text-[10px] text-neutral-mid">
+        {rows.map((r, i) => (
+          <div key={r.key} className="flex-1 text-center">{i % Math.ceil(rows.length / 6) === 0 ? label(r.key) : ''}</div>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -71,14 +91,18 @@ export default function RevenuePage() {
   const [data,    setData]    = useState<RevenueData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error,   setError]   = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
 
-  useEffect(() => {
+  const load = (refresh = false) => {
     if (!token) return
-    createPlatformClient(token).revenue()
-      .then(setData)
+    if (refresh) setRefreshing(true)
+    createPlatformClient(token).revenue(refresh)
+      .then(d => { setData(d); setError(null) })
       .catch(e => setError(e.message))
-      .finally(() => setLoading(false))
-  }, [token])
+      .finally(() => { setLoading(false); setRefreshing(false) })
+  }
+
+  useEffect(() => { load() }, [token])   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!token) return null
 
@@ -87,19 +111,36 @@ export default function RevenuePage() {
       <div className="space-y-8">
 
         {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold text-neutral-dark">Revenue</h1>
-            <p className="mt-1 text-sm text-neutral-mid">
-              MRR and ARR are calculated from active subscription plan pricing in the database.
-              Historical payment data and daily revenue charts will populate automatically once Stripe is connected.
+            <p className="mt-1 max-w-3xl text-sm text-neutral-mid">
+              Taken straight from Stripe: recurring revenue is the monthly price of live Stripe subscriptions, and the charts are what customers were actually charged, less refunds.
+              Accounts that are active here but have nothing in Stripe are comped or internal, and are counted separately so they never look like income.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
-            <AlertCircle size={13} />
-            Stripe not yet connected
+          <div className="flex items-center gap-2">
+            {data?.stripe_connected ? (
+              <span className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-medium text-green-700">
+                <CheckCircle2 size={13} /> Stripe connected
+              </span>
+            ) : data ? (
+              <span className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">
+                <AlertCircle size={13} /> Stripe unavailable
+              </span>
+            ) : null}
+            <button onClick={() => load(true)} disabled={loading || refreshing}
+              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-neutral-dark hover:bg-neutral-light disabled:opacity-50">
+              <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} /> Refresh
+            </button>
           </div>
         </div>
+
+        {data && !data.stripe_connected && (
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Could not read Stripe{data.stripe_error ? `: ${data.stripe_error}` : ''}. The figures below are from the database only and may count comped accounts as paying. Money charts are blank until Stripe responds.
+          </div>
+        )}
 
         {error && (
           <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
@@ -116,7 +157,7 @@ export default function RevenuePage() {
               <SummaryCard
                 label="Monthly recurring revenue"
                 value={pence(data.summary.mrr_pence)}
-                sub={`${data.summary.active_count} active subscription${data.summary.active_count !== 1 ? 's' : ''}`}
+                sub={`${data.summary.active_count} paying subscription${data.summary.active_count !== 1 ? 's' : ''}, before VAT`}
                 accent
                 Icon={TrendingUp}
               />
@@ -127,27 +168,34 @@ export default function RevenuePage() {
                 Icon={TrendingUp}
               />
               <SummaryCard
-                label="Active subscriptions"
-                value={String(data.summary.active_count)}
-                sub={`${data.summary.trialling_count} trialling`}
-                Icon={Building2}
+                label="Taken, last 30 days"
+                value={data.stripe ? pence(data.stripe.paid_last_30d_pence) : '—'}
+                sub={data.stripe ? `${pence(data.stripe.paid_last_30d_by_kind.subscription)} subscriptions, ${pence(data.stripe.paid_last_30d_by_kind.one_off)} courses and policies` : 'Needs Stripe'}
+                Icon={Wallet}
               />
               <SummaryCard
-                label="Total clients"
-                value={String(data.summary.total_count)}
-                sub={[
-                  data.summary.past_due_count  > 0 ? `${data.summary.past_due_count} past due`  : '',
-                  data.summary.cancelled_count > 0 ? `${data.summary.cancelled_count} cancelled` : '',
-                ].filter(Boolean).join(' · ') || 'All statuses'}
-                Icon={Building2}
+                label="Taken, this month"
+                value={data.stripe ? pence(data.stripe.paid_this_month_pence) : '—'}
+                sub={data.stripe ? `${pence(data.stripe.paid_12m_pence)} in the last 12 months` : 'Needs Stripe'}
+                Icon={Wallet}
               />
             </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <SummaryCard label="Paying subscriptions" value={String(data.summary.active_count)} sub={`${data.summary.trialling_count} on trial`} Icon={Building2} />
+              <SummaryCard label="Comped or internal" value={String(data.summary.comped_count ?? 0)} sub="Active here, nothing in Stripe" Icon={Building2} />
+              <SummaryCard label="Past due or cancelled" value={`${data.summary.past_due_count} / ${data.summary.cancelled_count}`} sub="Past due / cancelled" Icon={Building2} />
+              <SummaryCard label="Total clients" value={String(data.summary.total_count)} sub={data.stripe ? `Refunded in 12 months: ${pence(data.stripe.refunded_12m_pence)}` : 'All statuses'} Icon={Building2} />
+            </div>
+            {data.stripe?.truncated && (
+              <p className="text-xs text-amber-700">Stripe has more records than one request reads, so the older totals may be slightly low.</p>
+            )}
 
             {/* ── Status breakdown bar ──────────────────────────────────────── */}
             {data.summary.total_count > 0 && (() => {
               const segments = [
-                { label: 'Active',    count: data.summary.active_count,    color: 'bg-green-500'  },
-                { label: 'Trialling', count: data.summary.trialling_count, color: 'bg-blue-400'   },
+                { label: 'Paying',    count: data.summary.active_count,    color: 'bg-green-500'  },
+                { label: 'Comped',    count: data.summary.comped_count ?? 0, color: 'bg-purple-400' },
+                { label: 'Trial',     count: data.summary.trialling_count, color: 'bg-blue-400'   },
                 { label: 'Past due',  count: data.summary.past_due_count,  color: 'bg-orange-400' },
                 { label: 'Cancelled', count: data.summary.cancelled_count, color: 'bg-gray-300'   },
               ].filter(s => s.count > 0)
@@ -183,14 +231,15 @@ export default function RevenuePage() {
               <div className="rounded-xl border border-gray-200 bg-white">
                 <div className="border-b border-gray-100 px-5 py-4">
                   <h2 className="text-sm font-semibold text-neutral-dark">Revenue by plan</h2>
-                  <p className="mt-0.5 text-xs text-neutral-mid">MRR contribution from active subscriptions per plan tier</p>
+                  <p className="mt-0.5 text-xs text-neutral-mid">What Stripe subscriptions bring in per plan, after any discount. Comped accounts are shown but add nothing.</p>
                 </div>
                 <table className="w-full text-sm">
                   <thead className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wide text-neutral-mid">
                     <tr>
                       <th className="px-5 py-3">Plan</th>
-                      <th className="px-5 py-3 text-right">Price / mo</th>
-                      <th className="px-5 py-3 text-right">Active</th>
+                      <th className="px-5 py-3 text-right">List price / mo</th>
+                      <th className="px-5 py-3 text-right">Paying</th>
+                      <th className="px-5 py-3 text-right">Comped</th>
                       <th className="px-5 py-3 text-right">Trialling</th>
                       <th className="px-5 py-3 text-right">MRR</th>
                     </tr>
@@ -206,6 +255,11 @@ export default function RevenuePage() {
                           </span>
                         </td>
                         <td className="px-5 py-3 text-right">
+                          <span className="inline-block rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
+                            {p.comped_count ?? 0}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-right">
                           <span className="inline-block rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-600">
                             {p.trialling_count}
                           </span>
@@ -217,7 +271,7 @@ export default function RevenuePage() {
                     ))}
                     {/* Totals row */}
                     <tr className="border-t-2 border-gray-200 bg-neutral-light/40">
-                      <td className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-mid" colSpan={4}>Total MRR</td>
+                      <td className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-neutral-mid" colSpan={5}>Total MRR</td>
                       <td className="px-5 py-3 text-right text-base font-bold text-teal">{penceExact(data.summary.mrr_pence)}</td>
                     </tr>
                   </tbody>
@@ -225,33 +279,37 @@ export default function RevenuePage() {
               </div>
             )}
 
-            {/* ── Revenue charts — Stripe placeholder ──────────────────────── */}
-            <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8">
-              <div className="mx-auto max-w-md text-center">
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-neutral-light">
-                  <CreditCard size={22} className="text-neutral-mid" />
+            {/* ── Revenue charts, from Stripe charges less refunds ─────────── */}
+            {data.stripe_connected && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="rounded-xl border border-gray-200 bg-white p-5">
+                  <h2 className="text-sm font-semibold text-neutral-dark">Taken each day, last 30 days</h2>
+                  <p className="mb-4 mt-0.5 text-xs text-neutral-mid">Every successful charge less refunds, including VAT where Stripe charged it.</p>
+                  <Bars
+                    rows={data.daily_series.map(d => ({ key: d.date, value: d.revenue_pence, tip: `${d.date}: ${penceExact(d.revenue_pence)}` }))}
+                    label={k => new Date(k).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                  />
                 </div>
-                <h3 className="text-sm font-semibold text-neutral-dark">Daily &amp; monthly revenue charts</h3>
-                <p className="mt-2 text-sm text-neutral-mid">
-                  Once Stripe is connected, this section will show a daily revenue line chart
-                  and a monthly revenue bar chart pulled directly from Stripe payment data.
-                </p>
-                <div className="mt-4 rounded-lg border border-gray-200 bg-neutral-light px-4 py-3 text-left text-xs text-neutral-mid">
-                  <p className="font-medium text-neutral-dark">Integration points (admin.ts):</p>
-                  <ul className="mt-1.5 space-y-1">
-                    <li><code className="text-teal">monthly_series</code> — Stripe payment intents grouped by month</li>
-                    <li><code className="text-teal">daily_series</code> — Stripe charges grouped by day for a rolling period</li>
-                  </ul>
+                <div className="rounded-xl border border-gray-200 bg-white p-5">
+                  <h2 className="text-sm font-semibold text-neutral-dark">Taken each month, last 12 months</h2>
+                  <p className="mb-4 mt-0.5 text-xs text-neutral-mid">Subscriptions and one-off purchases together. Hover a bar for the split.</p>
+                  <Bars
+                    rows={data.monthly_series.map(m => ({
+                      key: m.month, value: m.revenue_pence,
+                      tip: `${m.month}: ${penceExact(m.revenue_pence)} (subscriptions ${penceExact(m.subscription_pence ?? 0)}, courses and policies ${penceExact(m.one_off_pence ?? 0)})`,
+                    }))}
+                    label={k => new Date(`${k}-01`).toLocaleDateString('en-GB', { month: 'short' })}
+                  />
                 </div>
               </div>
-            </div>
+            )}
 
             {/* ── Client revenue table ──────────────────────────────────────── */}
             <div className="rounded-xl border border-gray-200 bg-white">
               <div className="border-b border-gray-100 px-5 py-4">
                 <h2 className="text-sm font-semibold text-neutral-dark">All clients</h2>
                 <p className="mt-0.5 text-xs text-neutral-mid">
-                  Subscription status and plan pricing per client — source of truth for MRR calculation above
+                  Each client matched to its Stripe subscription. Comped means active here with nothing in Stripe.
                 </p>
               </div>
               <div className="overflow-x-auto">
@@ -260,8 +318,8 @@ export default function RevenuePage() {
                     <tr>
                       <th className="px-5 py-3">Client</th>
                       <th className="px-5 py-3">Plan</th>
-                      <th className="px-5 py-3 text-right">Price / mo</th>
-                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3 text-right">Stripe / mo</th>
+                      <th className="px-5 py-3">Billing</th>
                       <th className="px-5 py-3">Stripe customer</th>
                       <th className="px-5 py-3">Joined</th>
                     </tr>
@@ -272,12 +330,12 @@ export default function RevenuePage() {
                         <td className="px-5 py-3 font-medium text-neutral-dark">{c.name}</td>
                         <td className="px-5 py-3 text-neutral-mid">{c.plan_name ?? <span className="italic text-neutral-mid/60">None</span>}</td>
                         <td className="px-5 py-3 text-right">
-                          {c.subscription_status === 'active' && c.plan_price_pence
-                            ? <span className="font-medium text-neutral-dark">{penceExact(c.plan_price_pence)}</span>
+                          {(c.stripe_mrr_pence ?? 0) > 0
+                            ? <span className="font-medium text-neutral-dark">{penceExact(c.stripe_mrr_pence ?? 0)}</span>
                             : <span className="text-neutral-mid/60">—</span>
                           }
                         </td>
-                        <td className="px-5 py-3"><StatusBadge status={c.subscription_status} /></td>
+                        <td className="px-5 py-3"><BillingBadge b={c.billing ?? 'none'} /></td>
                         <td className="px-5 py-3">
                           {c.stripe_customer_id
                             ? (
@@ -307,9 +365,8 @@ export default function RevenuePage() {
               {/* MRR note */}
               <div className="border-t border-gray-100 px-5 py-3">
                 <p className="text-xs text-neutral-mid">
-                  MRR is calculated from <strong className="text-neutral-dark">active</strong> subscriptions only.
-                  Trialling, past-due, and cancelled clients are excluded.
-                  Prices are stored in pence (GBP) and reflect the plan configuration in the database.
+                  Recurring revenue counts <strong className="text-neutral-dark">paying</strong> Stripe subscriptions (and any past due, which are still owed) at their price after discount and before VAT.
+                  Trials, comped and cancelled clients add nothing. Figures are cached for five minutes; use Refresh to read Stripe again.
                 </p>
               </div>
             </div>

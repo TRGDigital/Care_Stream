@@ -7,6 +7,7 @@ import { signCollectionPreview } from '../lib/collection-preview'
 import { getPagePerformance, getUpdateQueue, logPageEvent } from '../services/page-metrics/performance'
 import { collectPageMetrics } from '../services/page-metrics/collector'
 import { Router, Request, Response } from 'express'
+import { stripeRevenue } from '../services/billing/revenue'
 import fs from 'fs'
 import path from 'path'
 import { z } from 'zod'
@@ -1847,90 +1848,108 @@ adminRouter.get('/tenants/:id/analytics/cqc-report', async (req: Request, res: R
 })
 
 // ─── GET /admin/revenue ───────────────────────────────────────────────────────
-// Platform revenue summary derived from DB plan pricing.
-// MRR/ARR are calculated from active subscriptions × plan price — 100% accurate
-// against what's in the DB. Stripe-dependent fields (actual payment history,
-// daily/monthly series) are returned as empty stubs with clear comments so
-// they can be wired up during Stripe integration without restructuring the response.
+// Platform revenue, from Stripe. MRR is the monthly price of the live Stripe subscriptions, and the charts are what
+// Stripe actually took (charges less refunds). An account marked active here with no Stripe subscription is a comped
+// or internal account: it is counted and shown, but it never adds to revenue. If Stripe cannot be reached the page
+// still loads from the database, says so, and shows no money figures it cannot stand behind.
 
-adminRouter.get('/revenue', async (_req: Request, res: Response) => {
+adminRouter.get('/revenue', async (req: Request, res: Response) => {
   const tenants = await (prisma as any).tenant.findMany({
     select: {
-      id:                  true,
-      name:                true,
-      subscription_status: true,
-      stripe_customer_id:  true,
-      created_at:          true,
-      plan: {
-        select: {
-          name:               true,
-          price_monthly_pence: true,
-        },
-      },
+      id: true, name: true, subscription_status: true, stripe_customer_id: true, stripe_subscription_id: true, created_at: true,
+      plan: { select: { name: true, price_monthly_pence: true } },
     },
     orderBy: { created_at: 'desc' },
   })
 
-  // Aggregate counts by status
-  const statusCounts: Record<string, number> = {}
-  for (const t of tenants) {
-    const s = t.subscription_status as string
-    statusCounts[s] = (statusCounts[s] ?? 0) + 1
+  let stripeData: Awaited<ReturnType<typeof stripeRevenue>> | null = null
+  let stripeError: string | null = null
+  if (!process.env.STRIPE_SECRET_KEY) stripeError = 'STRIPE_SECRET_KEY is not set on the API.'
+  else {
+    try { stripeData = await stripeRevenue(req.query.refresh === '1') }
+    catch (e: any) { stripeError = String(e?.message ?? e).slice(0, 200); console.error('[revenue] stripe failed:', stripeError) }
   }
 
-  // MRR = sum of plan prices for active tenants only
-  let mrrPence = 0
-  for (const t of tenants) {
-    if (t.subscription_status === 'active' && t.plan?.price_monthly_pence) {
-      mrrPence += t.plan.price_monthly_pence as number
+  // Match each client to its Stripe subscription (by subscription id, else by customer).
+  const subById = new Map((stripeData?.subscriptions ?? []).map(x => [x.id, x]))
+  const subByCustomer = new Map<string, NonNullable<typeof stripeData>['subscriptions'][number]>()
+  for (const x of stripeData?.subscriptions ?? []) {
+    const cur = subByCustomer.get(x.customer)
+    if (!cur || (cur.status !== 'active' && x.status === 'active')) subByCustomer.set(x.customer, x)
+  }
+
+  type Billing = 'paid' | 'past_due' | 'trial' | 'comped' | 'cancelled' | 'none'
+  const clientList = tenants.map((t: any) => {
+    const sub = (t.stripe_subscription_id && subById.get(t.stripe_subscription_id)) || (t.stripe_customer_id && subByCustomer.get(t.stripe_customer_id)) || null
+    let billing: Billing = 'none'
+    if (stripeData) {
+      if (sub?.status === 'active') billing = 'paid'
+      else if (sub?.status === 'past_due') billing = 'past_due'
+      else if (sub?.status === 'trialing') billing = 'trial'
+      else if (sub?.status === 'canceled') billing = 'cancelled'
+      else if (t.subscription_status === 'active') billing = 'comped'     // active here, nothing in Stripe: comped or internal
+      else if (t.subscription_status === 'cancelled') billing = 'cancelled'
+    } else {
+      billing = t.subscription_status === 'active' ? 'paid' : t.subscription_status === 'trialling' ? 'trial' : t.subscription_status === 'past_due' ? 'past_due' : t.subscription_status === 'cancelled' ? 'cancelled' : 'none'
     }
-  }
+    const stripeMrr = sub && (sub.status === 'active' || sub.status === 'past_due') ? sub.monthly_pence : 0
+    return {
+      id: t.id, name: t.name,
+      plan_name: t.plan?.name ?? null,
+      plan_price_pence: t.plan?.price_monthly_pence ?? null,
+      subscription_status: t.subscription_status,
+      stripe_customer_id: t.stripe_customer_id,
+      created_at: t.created_at,
+      billing,
+      stripe_mrr_pence: stripeMrr,
+    }
+  })
 
-  // Plan breakdown: group active tenants by plan
-  const planMap = new Map<string, { plan_name: string; plan_price_pence: number; active_count: number; trialling_count: number }>()
-  for (const t of tenants) {
-    const key  = t.plan?.name ?? 'No plan'
-    const price = t.plan?.price_monthly_pence ?? 0
-    if (!planMap.has(key)) planMap.set(key, { plan_name: key, plan_price_pence: price, active_count: 0, trialling_count: 0 })
-    const entry = planMap.get(key)!
-    if (t.subscription_status === 'active')    entry.active_count++
-    if (t.subscription_status === 'trialling') entry.trialling_count++
-  }
-  const planBreakdown = [...planMap.values()]
-    .map(p => ({ ...p, mrr_pence: p.active_count * p.plan_price_pence }))
-    .sort((a, b) => b.mrr_pence - a.mrr_pence)
+  const statusCounts: Record<string, number> = {}
+  for (const t of tenants) statusCounts[t.subscription_status] = (statusCounts[t.subscription_status] ?? 0) + 1
+  const comped = clientList.filter((c: any) => c.billing === 'comped').length
 
-  const clientList = tenants.map((t: any) => ({
-    id:                  t.id,
-    name:                t.name,
-    plan_name:           t.plan?.name ?? null,
-    plan_price_pence:    t.plan?.price_monthly_pence ?? null,
-    subscription_status: t.subscription_status,
-    stripe_customer_id:  t.stripe_customer_id,
-    created_at:          t.created_at,
-  }))
+  // Plan breakdown: paying clients only. Comped accounts are counted separately so they never look like income.
+  const planMap = new Map<string, { plan_name: string; plan_price_pence: number; active_count: number; trialling_count: number; comped_count: number; mrr_pence: number }>()
+  for (const c of clientList as any[]) {
+    const key = c.plan_name ?? 'No plan'
+    if (!planMap.has(key)) planMap.set(key, { plan_name: key, plan_price_pence: c.plan_price_pence ?? 0, active_count: 0, trialling_count: 0, comped_count: 0, mrr_pence: 0 })
+    const e = planMap.get(key)!
+    if (c.billing === 'paid' || c.billing === 'past_due') { e.active_count++; e.mrr_pence += stripeData ? c.stripe_mrr_pence : (c.plan_price_pence ?? 0) }
+    else if (c.billing === 'trial') e.trialling_count++
+    else if (c.billing === 'comped') e.comped_count++
+  }
+  const planBreakdown = [...planMap.values()].sort((a, b) => b.mrr_pence - a.mrr_pence)
+
+  const mrr = stripeData ? stripeData.mrr_pence : planBreakdown.reduce((a, p) => a + p.mrr_pence, 0)
+  const paying = (clientList as any[]).filter(c => c.billing === 'paid' || c.billing === 'past_due').length
 
   ok(res, {
     summary: {
-      mrr_pence:        mrrPence,
-      arr_pence:        mrrPence * 12,
-      active_count:     statusCounts['active']    ?? 0,
-      trialling_count:  statusCounts['trialling'] ?? 0,
-      past_due_count:   statusCounts['past_due']  ?? 0,
-      cancelled_count:  statusCounts['cancelled'] ?? 0,
-      total_count:      tenants.length,
+      mrr_pence: mrr,
+      arr_pence: mrr * 12,
+      active_count: paying,
+      trialling_count: (clientList as any[]).filter(c => c.billing === 'trial').length,
+      past_due_count: (clientList as any[]).filter(c => c.billing === 'past_due').length,
+      cancelled_count: (clientList as any[]).filter(c => c.billing === 'cancelled').length,
+      comped_count: comped,
+      total_count: tenants.length,
     },
     plan_breakdown: planBreakdown,
-    clients:        clientList,
-    stripe_connected: false,
-    // ── Stripe integration points ─────────────────────────────────────────────
-    // monthly_series: replace [] with data from:
-    //   stripe.paymentIntents.list({ created: { gte, lte }, limit: 100 })
-    //   grouped by month, summing amount_received
-    monthly_series: [] as Array<{ month: string; revenue_pence: number }>,
-    // daily_series: replace [] with data from Stripe payment intents/charges
-    //   grouped by day for the selected period
-    daily_series: [] as Array<{ date: string; revenue_pence: number }>,
+    clients: clientList,
+    stripe_connected: !!stripeData,
+    stripe_error: stripeError,
+    stripe: stripeData ? {
+      fetched_at: stripeData.fetched_at,
+      paid_last_30d_pence: stripeData.paid_last_30d_pence,
+      paid_this_month_pence: stripeData.paid_this_month_pence,
+      paid_12m_pence: stripeData.paid_12m_pence,
+      paid_last_30d_by_kind: stripeData.paid_last_30d_by_kind,
+      refunded_12m_pence: stripeData.refunded_12m_pence,
+      truncated: stripeData.truncated,
+    } : null,
+    monthly_series: stripeData?.monthly_series ?? [],
+    daily_series: stripeData?.daily_series ?? [],
   })
 })
 

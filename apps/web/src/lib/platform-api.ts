@@ -579,10 +579,11 @@ export interface RevenueData {
   summary: {
     mrr_pence:       number
     arr_pence:       number
-    active_count:    number
+    active_count:    number   // paying clients (live Stripe subscription)
     trialling_count: number
     past_due_count:  number
     cancelled_count: number
+    comped_count?:   number   // active here but nothing in Stripe: comped or internal, never income
     total_count:     number
   }
   plan_breakdown: Array<{
@@ -590,6 +591,7 @@ export interface RevenueData {
     plan_price_pence: number
     active_count:     number
     trialling_count:  number
+    comped_count?:    number
     mrr_pence:        number
   }>
   clients: Array<{
@@ -600,9 +602,21 @@ export interface RevenueData {
     subscription_status: string
     stripe_customer_id:  string | null
     created_at:          string
+    billing?:            'paid' | 'past_due' | 'trial' | 'comped' | 'cancelled' | 'none'
+    stripe_mrr_pence?:   number
   }>
   stripe_connected:  boolean
-  monthly_series:    Array<{ month: string; revenue_pence: number }>
+  stripe_error?:     string | null
+  stripe?: {
+    fetched_at:            string
+    paid_last_30d_pence:   number
+    paid_this_month_pence: number
+    paid_12m_pence:        number
+    paid_last_30d_by_kind: { subscription: number; one_off: number }
+    refunded_12m_pence:    number
+    truncated:             boolean
+  } | null
+  monthly_series:    Array<{ month: string; revenue_pence: number; subscription_pence?: number; one_off_pence?: number }>
   daily_series:      Array<{ date: string; revenue_pence: number }>
 }
 
@@ -1146,8 +1160,8 @@ export function createPlatformClient(token: string) {
     usage: () =>
       adminFetch<UsageData>('/usage', token),
 
-    revenue: () =>
-      adminFetch<RevenueData>('/revenue', token),
+    revenue: (refresh = false) =>
+      adminFetch<RevenueData>(refresh ? '/revenue?refresh=1' : '/revenue', token),
 
     agentEvents: () =>
       adminFetch<AgentEventsData>('/agent-events', token),

@@ -1946,6 +1946,7 @@ adminRouter.get('/revenue', async (req: Request, res: Response) => {
       paid_12m_pence: stripeData.paid_12m_pence,
       paid_last_30d_by_kind: stripeData.paid_last_30d_by_kind,
       refunded_12m_pence: stripeData.refunded_12m_pence,
+      recent: stripeData.recent,
       truncated: stripeData.truncated,
     } : null,
     monthly_series: stripeData?.monthly_series ?? [],

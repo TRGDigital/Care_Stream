@@ -279,6 +279,34 @@ export default function RevenuePage() {
               </div>
             )}
 
+            {/* ── Latest payments, so any one can be checked against Stripe ── */}
+            {data.stripe?.recent && (
+              <div className="rounded-xl border border-gray-200 bg-white">
+                <div className="border-b border-gray-100 px-5 py-4">
+                  <h2 className="text-sm font-semibold text-neutral-dark">Latest payments</h2>
+                  <p className="mt-0.5 text-xs text-neutral-mid">The most recent successful charges in Stripe, newest first, less any refund. Courses and policies are one-off purchases.</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wide text-neutral-mid">
+                      <tr><th className="px-5 py-3">Date</th><th className="px-5 py-3">What</th><th className="px-5 py-3">Type</th><th className="px-5 py-3 text-right">Amount</th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {data.stripe.recent.map((r, i) => (
+                        <tr key={i}>
+                          <td className="whitespace-nowrap px-5 py-3 text-xs text-neutral-mid">{new Date(r.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                          <td className="px-5 py-3 text-neutral-dark">{r.description}</td>
+                          <td className="px-5 py-3 text-xs text-neutral-mid">{r.kind === 'subscription' ? 'Subscription' : 'One-off purchase'}</td>
+                          <td className="px-5 py-3 text-right font-medium text-neutral-dark">{penceExact(r.net_pence)}{r.refunded_pence > 0 && <span className="ml-1 text-xs font-normal text-orange-600">(refunded {penceExact(r.refunded_pence)})</span>}</td>
+                        </tr>
+                      ))}
+                      {data.stripe.recent.length === 0 && <tr><td colSpan={4} className="px-5 py-6 text-center text-sm text-neutral-mid">No payments in the last 12 months</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {/* ── Revenue charts, from Stripe charges less refunds ─────────── */}
             {data.stripe_connected && (
               <div className="grid gap-4 lg:grid-cols-2">

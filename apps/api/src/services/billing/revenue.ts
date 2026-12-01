@@ -27,6 +27,7 @@ export interface StripeRevenue {
   refunded_12m_pence: number
   monthly_series: Array<{ month: string; revenue_pence: number; subscription_pence: number; one_off_pence: number }>
   daily_series: Array<{ date: string; revenue_pence: number }>
+  recent: Array<{ at: string; net_pence: number; refunded_pence: number; kind: 'subscription' | 'one_off'; description: string }>
   truncated: boolean
 }
 
@@ -89,15 +90,20 @@ export async function stripeRevenue(force = false): Promise<StripeRevenue> {
   let last30 = 0, thisMonth = 0, total12 = 0, refunded = 0, last30Sub = 0, last30One = 0
   const thirtyAgo = now - 30 * 86400_000
   const monthKey = new Date(now).toISOString().slice(0, 7)
+  const recent: StripeRevenue['recent'] = []
   let c = 0
-  for await (const ch of stripe.charges.list({ created: { gte: since }, limit: 100 })) {
+  // The invoice is expanded so a charge can be told apart: one that belongs to a subscription, or a one-off purchase
+  // (a training licence or a policy), which Stripe also wraps in an invoice.
+  for await (const ch of stripe.charges.list({ created: { gte: since }, limit: 100, expand: ['data.invoice'] })) {
     if (++c > MAX_CHARGES) { truncated = true; break }
     if (ch.status !== 'succeeded') continue
     const ms = ch.created * 1000
     refunded += ch.amount_refunded || 0
     const net = (ch.amount_captured ?? ch.amount) - (ch.amount_refunded || 0)
     if (net <= 0) continue
-    const isSub = !!(ch as any).invoice
+    const inv: any = (ch as any).invoice
+    const isSub = !!(inv && typeof inv === 'object' && (inv.subscription || inv.parent?.subscription_details?.subscription))
+    if (recent.length < 12) recent.push({ at: new Date(ms).toISOString(), net_pence: net, refunded_pence: ch.amount_refunded || 0, kind: isSub ? 'subscription' : 'one_off', description: String(ch.description || inv?.lines?.data?.[0]?.description || 'Payment').slice(0, 120) })
     total12 += net
     const mk = new Date(ms).toISOString().slice(0, 7)
     const m = monthMap.get(mk) ?? { sub: 0, one: 0 }
@@ -129,7 +135,7 @@ export async function stripeRevenue(force = false): Promise<StripeRevenue> {
     paid_last_30d_pence: last30, paid_this_month_pence: thisMonth, paid_12m_pence: total12,
     paid_last_30d_by_kind: { subscription: last30Sub, one_off: last30One },
     refunded_12m_pence: refunded,
-    monthly_series, daily_series, truncated,
+    monthly_series, daily_series, recent, truncated,
   }
   cache = { at: Date.now(), data }
   return data

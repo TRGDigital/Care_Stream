@@ -614,6 +614,7 @@ export interface RevenueData {
     paid_12m_pence:        number
     paid_last_30d_by_kind: { subscription: number; one_off: number }
     refunded_12m_pence:    number
+    recent?:               Array<{ at: string; net_pence: number; refunded_pence: number; kind: 'subscription' | 'one_off'; description: string }>
     truncated:             boolean
   } | null
   monthly_series:    Array<{ month: string; revenue_pence: number; subscription_pence?: number; one_off_pence?: number }>

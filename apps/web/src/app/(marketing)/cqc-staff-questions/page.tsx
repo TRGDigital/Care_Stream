@@ -8,16 +8,17 @@ import { PageCta, SectionLabel } from '@/components/marketing/ui'
 import { EditableContentBlock } from '@/components/marketing/editable-content-block'
 import { ServicePageIfPublished } from '@/components/marketing/service-page-loader'
 import { isV2 } from '@/lib/v2-rollout'
+import { WellLedNote, WellLedBand } from '@/components/marketing/well-led-note'
 
 export const metadata = {
   alternates: { canonical: 'https://www.carestreamai.com/cqc-staff-questions' },
-  title:       'CQC Staff Preparation Questions | CareStreamAI',
-  description: 'Prepare your care staff to answer CQC inspector questions with confidence. CareStream sends open-ended, inspector-style questions in the hub, scores each free-text answer with AI feedback, and lets staff review the model answer and try again.',
+  title:       'CQC Mock Inspection Questions for Staff',
+  description: 'Prepare staff for a CQC inspection with inspector-style practice questions across all five key questions, including Well-led. AI-scored feedback in the hub.',
   openGraph: {
     type: 'website',
     images: ['/og-image.png'],
-    title: 'CQC Staff Preparation Questions | CareStreamAI',
-    description: 'Open-ended, inspector-style practice questions across the five key questions, AI-scored with feedback, completed in the CareStream hub.',
+    title: 'CQC Mock Inspection Questions for Staff | CareStreamAI',
+    description: 'Prepare staff for a CQC inspection with inspector-style practice questions across all five key questions, including Well-led. AI-scored feedback in the hub.',
     url: 'https://www.carestreamai.com/cqc-staff-questions',
   },
 }
@@ -93,7 +94,7 @@ export default async function CQCStaffQuestionsPage(
   // copy stored in service_pages; if nothing is published yet this falls through to
   // the page below, so a page can never go blank waiting for an import.
   if (await isV2('services', searchParams)) {
-    const v2 = await ServicePageIfPublished({ slug: 'cqc-staff-questions' })
+    const v2 = await ServicePageIfPublished({ slug: 'cqc-staff-questions', afterHero: <WellLedBand from="staff-questions" text="The results also give you evidence for CQC Well-led: how well leaders prepare and support their team." /> })
     if (v2) return v2
   }
 
@@ -115,13 +116,14 @@ export default async function CQCStaffQuestionsPage(
               <h1 className="mb-5 max-w-xl text-4xl font-extrabold leading-tight text-white md:text-5xl">
                 CQC inspectors speak to your staff directly. Are they ready to answer?
               </h1>
-              <p className="mb-8 max-w-xl text-lg leading-relaxed text-white/75">
+              <p className="mb-4 max-w-xl text-lg leading-relaxed text-white/75">
                 During every CQC inspection, inspectors speak to frontline care workers individually
                 and ask them about safeguarding, medication, care planning, and values. Staff who have
                 never practised those conversations give hesitant, inconsistent answers. CareStream
                 lets every member of your team practise in their own words and shows you exactly where
                 they stand before the inspector arrives.
               </p>
+              <WellLedNote from="staff-questions" className="mb-8 max-w-xl text-base leading-relaxed text-white/75" text="The results also give you evidence for CQC Well-led: how well leaders prepare and support their team." />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link href="/register" className="btn-amber rounded-btn px-8 py-4 text-sm">Start Free Trial</Link>
                 <Link href="/demo"     className="btn-ghost-white rounded-btn px-8 py-4 text-sm">Book a Demo</Link>

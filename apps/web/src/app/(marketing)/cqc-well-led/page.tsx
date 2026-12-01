@@ -9,8 +9,8 @@ import '@/components/marketing/scenario-page.css'
 
 // The Well-led overview. Same template as the scenario and statement pages. Wording rule: evidence FOR Well-led. Never "CQC compliant", never a promise about a rating. No dashes in the copy.
 
-const TITLE = 'CQC Well-led: What Inspectors Look For | CareStreamAI'
-const DESC  = 'CQC Well-led explained: the quality statements, what inspectors look for, and the evidence a care provider can show. See how CareStream helps.'
+const TITLE = 'CQC Well-led Framework and Quality Statements | CareStreamAI'
+const DESC  = 'CQC Well-led explained: the framework, the quality statements, what inspectors look for and the evidence a care provider can show. See how CareStream helps.'
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 }
 
 const FAQS = [
+  { q: 'What is the CQC Well-led framework?', a: 'Well-led is assessed under CQC\'s single assessment framework through quality statements. It asks whether leaders have the capacity, capability and culture to deliver good care, and whether the service learns and improves. This guide explains the statements and the evidence inspectors look for.' },
   { q: 'What is Well-led in a CQC inspection?', a: 'Well-led is one of CQC\'s five key questions, alongside safe, effective, caring and responsive. It looks at leadership, culture and how a service learns and improves. CQC describes it as an inclusive and positive culture of continuous learning and improvement, shared by leaders and staff.' },
   { q: 'What are the Well-led quality statements?', a: 'Under CQC\'s single assessment framework, Well-led is assessed through quality statements. This guide covers four where CareStream helps most: Shared direction and culture, Workforce equality, diversity and inclusion, Governance, management and sustainability, and Learning, improvement and innovation. CQC publishes the full set on its website.' },
   { q: 'What evidence do inspectors look for?', a: 'Inspectors look for evidence that leaders know what is happening in the service and act on it: records, dates, named people and outcomes. Policies with owners, training records, audit results and the actions that followed are typical examples.' },

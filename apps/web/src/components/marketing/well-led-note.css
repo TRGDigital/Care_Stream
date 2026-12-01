@@ -1,0 +1,4 @@
+.wlband{background:#fff;border-bottom:1px solid #eceaf1}
+.wlband-p{max-width:1180px;margin:0 auto;padding:18px 32px;font-size:1rem;line-height:1.55;color:#3A3245}
+.wlband-p a{color:inherit}
+@media (max-width:760px){.wlband-p{padding:16px 22px}}

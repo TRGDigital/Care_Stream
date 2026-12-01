@@ -12,15 +12,16 @@ import { ServicePageIfPublished } from '@/components/marketing/service-page-load
 import { isV2 } from '@/lib/v2-rollout'
 import { freeLive } from '@/lib/free-rollout'
 import { FreeBanner } from '@/components/marketing/free-banner'
+import { WellLedBand } from '@/components/marketing/well-led-note'
 
 export const metadata = {
   alternates: { canonical: 'https://www.carestreamai.com/policy-gap-detection' },
-  title: 'Policy Gap Detection',
-  description: 'CareStream reads inside your policies, tells you exactly which regulations you cover and where the gaps are, checks the wording against the CQC Single Assessment Framework and suggests person-centred alternatives, shows what to add with the legal basis, and tracks changes to the standards. A Professional and Enterprise feature.',
+  title: 'CQC Policy Gap Detection',
+  description: 'CareStream reads inside your policies, tells you exactly which regulations you cover and where the gaps are, checks the wording against the CQC Single Assessment Framework and suggests person-centred alternatives, shows what to add with the legal basis, and tracks changes to the standards. It also builds evidence for CQC Well-led governance.',
   openGraph: {
     type: 'website',
     images: ['/og-image.png'],
-    title: 'Policy Gap Detection | CareStreamAI',
+    title: 'CQC Policy Gap Detection | CareStreamAI',
     description: 'Know exactly where your policies fall short of the regulations, and whether they read the way CQC expects, with the legal basis, the wording, and person-centred alternatives.',
     url: 'https://www.carestreamai.com/policy-gap-detection',
   },
@@ -104,7 +105,7 @@ export default async function PolicyGapDetectionPage(
   if (await isV2('services', searchParams)) {
     const v2 = await ServicePageIfPublished({
       slug: 'policy-gap-detection',
-      afterHero: (await freeLive(searchParams)) ? <FreeBanner variant="gaps" /> : undefined,
+      afterHero: <>{(await freeLive(searchParams)) ? <FreeBanner variant="gaps" /> : null}<WellLedBand from="gap-detection" text="It also builds evidence for CQC Well-led governance: current policies, clear ownership, and the gaps you found and closed." /></>,
     })
     if (v2) return v2
   }

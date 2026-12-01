@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { SiteImage } from '@/components/site-image'
 import { TRAINING_PLATFORM_ICONS } from '@/lib/training-platform-icons'
 import { Shapes } from './setting-page-v2'
+import { WellLedNote } from './well-led-note'
 import './training-platform-v2.css'
 
 // The rebuilt /training-platform page.
@@ -62,6 +63,7 @@ export function TrainingPlatformV2({ s }: { s: Copy }) {
             <span className="tpeyebrow">{s('hero.label')}</span>
             <h1>{s('hero.h1')}</h1>
             <p className="lede">{s('hero.lede')}</p>
+            <WellLedNote from="training" className="tpwl" text="Completion records and re-checks give evidence for CQC Well-led learning and improvement." />
             <div className="tpactions">
               <Link className="tpbtn solid" href="/staff-training">
                 Browse the courses <Arrow />

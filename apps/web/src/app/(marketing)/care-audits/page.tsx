@@ -7,6 +7,7 @@ import {
 import { PageCta, SectionLabel } from '@/components/marketing/ui'
 import { EditableContentBlock } from '@/components/marketing/editable-content-block'
 import { getContentSlots, makeSlot } from '@/lib/page-slots'
+import { WellLedNote, WellLedBand } from '@/components/marketing/well-led-note'
 import { CARE_AUDITS_SLOTS } from '@/lib/page-slots/care-audits'
 import { SiteImage } from '@/components/site-image'
 import { FEATURE_IMAGE_ALT } from '@/lib/feature-images'
@@ -20,12 +21,12 @@ const RICH_LINK = '[&_a]:font-semibold [&_a]:text-teal [&_a]:underline [&_a]:und
 
 export const metadata = {
   alternates: { canonical: 'https://www.carestreamai.com/care-audits' },
-  title:       'Care Audits | CareStreamAI',
-  description: 'Replace slow manual audits with structured, guided audits in the CareStream hub. Score every section, record your findings and actions, and generate a formatted report with AI recommendations the moment you finish.',
+  title:       'Care Audits and CQC Audit Templates',
+  description: 'Guided CQC audits in the hub. Score every section, record findings and actions, and keep the follow up and re-check that show learning and improvement for CQC Well-led.',
   openGraph: {
     type: 'website',
-    title: 'Care Audits | CareStreamAI',
-    description: 'Guided, structured audits in the hub with section scoring, recorded findings and actions, and AI recommendations on completion.',
+    title: 'Care Audits and CQC Audit Templates | CareStreamAI',
+    description: 'Guided CQC audits in the hub. Score every section, record findings and actions, and keep the follow up and re-check that show learning and improvement for CQC Well-led.',
     url: 'https://www.carestreamai.com/care-audits',
   },
 }
@@ -101,7 +102,7 @@ export default async function CareAuditsPage(
   if (await isV2('services', searchParams)) {
     const v2 = await ServicePageIfPublished({
       slug: 'care-audits',
-      afterHero: (await freeLive(searchParams)) ? <FreeBanner variant="audits" /> : undefined,
+      afterHero: <>{(await freeLive(searchParams)) ? <FreeBanner variant="audits" /> : null}<WellLedBand from="audits" text="Every audit, action and re-check also builds evidence for CQC Well-led." /></>,
       beforeEnd: <AuditLibrary />,
     })
     if (v2) return v2
@@ -169,9 +170,10 @@ export default async function CareAuditsPage(
               <h1 className="mb-5 max-w-xl text-4xl font-extrabold leading-tight text-white md:text-5xl">
                 {s('hero.h1')}
               </h1>
-              <p className="mb-8 max-w-xl text-lg leading-relaxed text-white/75">
+              <p className="mb-4 max-w-xl text-lg leading-relaxed text-white/75">
                 {s('hero.intro')}
               </p>
+              <WellLedNote from="audits" className="mb-8 max-w-xl text-base leading-relaxed text-white/75" text="Every audit, action and re-check also builds evidence for CQC Well-led." />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link href="/register" className="btn-amber rounded-btn px-8 py-4 text-sm">{s('hero.cta1')}</Link>
                 <Link href="/demo"     className="btn-ghost-white rounded-btn px-8 py-4 text-sm">{s('hero.cta2')}</Link>

@@ -6,6 +6,7 @@ import {
 import { PageCta, SectionLabel } from '@/components/marketing/ui'
 import { EditableContentBlock } from '@/components/marketing/editable-content-block'
 import { getContentSlots, makeSlot } from '@/lib/page-slots'
+import { WellLedNote, WellLedBand } from '@/components/marketing/well-led-note'
 import { CQC_COMPLIANCE_SLOTS } from '@/lib/page-slots/cqc-compliance'
 import { ServicePageIfPublished } from '@/components/marketing/service-page-loader'
 import { isV2 } from '@/lib/v2-rollout'
@@ -14,13 +15,13 @@ const RICH_LINK = '[&_a]:font-semibold [&_a]:text-teal [&_a]:underline [&_a]:und
 
 export const metadata = {
   alternates: { canonical: 'https://www.carestreamai.com/cqc-compliance' },
-  title: 'CQC & Compliance',
-  description: 'CareStream builds your CQC evidence as staff use your policies, checks which regulations your policies cover, and produces an inspection-ready report you can download as a PDF.',
+  title: 'CQC Compliance and Well-led Evidence',
+  description: 'Build your CQC compliance evidence as staff use your policies. Check your regulation coverage and download an inspection report with evidence for CQC Well-led.',
   openGraph: {
     type: 'website',
     images: ['/og-image.png'],
-    title: 'CQC & Compliance | CareStreamAI',
-    description: 'Always-on CQC readiness: evidence tracking, regulation coverage analysis, and a downloadable inspection report.',
+    title: 'CQC Compliance and Well-led Evidence | CareStreamAI',
+    description: 'Build your CQC compliance evidence as staff use your policies. Check your regulation coverage and download an inspection report with evidence for CQC Well-led.',
     url: 'https://www.carestreamai.com/cqc-compliance',
   },
 }
@@ -144,7 +145,7 @@ export default async function CqcCompliancePage(
   // copy stored in service_pages; if nothing is published yet this falls through to
   // the page below, so a page can never go blank waiting for an import.
   if (await isV2('services', searchParams)) {
-    const v2 = await ServicePageIfPublished({ slug: 'cqc-compliance' })
+    const v2 = await ServicePageIfPublished({ slug: 'cqc-compliance', afterHero: <WellLedBand from="compliance" text="It also gathers evidence for CQC Well-led: who knows your policies, what changed after each audit and which gaps you closed." /> })
     if (v2) return v2
   }
 
@@ -167,9 +168,10 @@ export default async function CqcCompliancePage(
               <h1 className="mb-5 max-w-xl text-4xl font-extrabold leading-tight text-white md:text-5xl">
                 {s('hero.h1')}
               </h1>
-              <p className="mb-8 max-w-xl text-lg leading-relaxed text-white/75">
+              <p className="mb-4 max-w-xl text-lg leading-relaxed text-white/75">
                 {s('hero.intro')}
               </p>
+              <WellLedNote from="compliance" className="mb-8 max-w-xl text-base leading-relaxed text-white/75" text="It also gathers evidence for CQC Well-led: who knows your policies, what changed after each audit and which gaps you closed." />
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Link href="/register" className="btn-amber rounded-btn px-8 py-4 text-sm">
                   Start Free Trial

@@ -147,3 +147,6 @@
 .tppage-v2 .shot,.tppage-v2 .sshot,.tppage-v2 .sscen-shot,.tppage-v2 .uc-shot,.tppage-v2 .wcshot,.tppage-v2 .svshot,.tppage-v2 .wwshot,.tppage-v2 .wfshot,.tppage-v2 .wfheroshot,.tppage-v2 .tpshot,.tppage-v2 .rgshot,.tppage-v2 .dmshot,.tppage-v2 .plate:not(.shotplate),.tppage-v2 .smock,.tppage-v2 .ucread-art,.tppage-v2 .pcrel-art{display:block!important;overflow:hidden;padding:0!important;aspect-ratio:auto!important;height:auto!important;min-height:0!important;max-height:none!important}
 .tppage-v2 .shot img,.tppage-v2 .sshot img,.tppage-v2 .sscen-shot img,.tppage-v2 .uc-shot img,.tppage-v2 .wcshot img,.tppage-v2 .svshot img,.tppage-v2 .wwshot img,.tppage-v2 .wfshot img,.tppage-v2 .wfheroshot img,.tppage-v2 .tpshot img,.tppage-v2 .rgshot img,.tppage-v2 .dmshot img,.tppage-v2 .plate:not(.shotplate) img,.tppage-v2 .smock img,.tppage-v2 .ucread-art img,.tppage-v2 .pcrel-art img{display:block;width:100%!important;height:auto!important;object-fit:contain;border-radius:inherit}
 .tppage-v2 .fchips,.tppage-v2 .schips,.tppage-v2 .smock-tabs,.tppage-v2 .uc-tags{flex-wrap:wrap;overflow:visible}
+
+.tppage-v2 .tpwl{margin:14px 0 0; max-width:44ch; font-size:1rem; line-height:1.55; color:var(--muted)}
+.tppage-v2 .tpwl a{color:inherit}

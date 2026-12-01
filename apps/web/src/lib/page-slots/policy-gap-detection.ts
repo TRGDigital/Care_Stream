@@ -7,7 +7,7 @@ export const POLICY_GAP_DETECTION_SLOTS: SlotDef[] = [
   // Hero
   { key: 'hero.badge', group: 'Hero', label: 'Plan badge', default: 'Starter, Professional & Enterprise' },
   { key: 'hero.h1', group: 'Hero', label: 'Headline', default: 'Know exactly where your policies fall short. Then close the gap.' },
-  { key: 'hero.intro', group: 'Hero', label: 'Intro paragraph', rich: true, default: 'CareStream reads inside your policies, tells you which regulations you cover and where the gaps are, checks the wording against the CQC Single Assessment Framework and suggests person-centred alternatives, shows what to add and why it is required, and tracks changes to the standards.' },
+  { key: 'hero.intro', group: 'Hero', label: 'Intro paragraph', rich: true, default: 'CareStream reads inside your policies, tells you which regulations you cover and where the gaps are, checks the wording against the CQC Single Assessment Framework and suggests person-centred alternatives, shows what to add and why it is required, and tracks changes to the standards. It also builds evidence for <a href="/cqc-well-led?from=gap-detection">CQC Well-led</a> governance: current policies, clear ownership, and the gaps you found and closed.' },
   { key: 'hero.cta.primary', group: 'Hero', label: 'Primary button', default: 'Start Free Trial' },
   { key: 'hero.cta.secondary', group: 'Hero', label: 'Secondary button', default: 'Book a Demo' },
 

@@ -107,17 +107,17 @@ export default function PolicyTestingPage() {
                     <p className="mt-3 text-sm font-semibold text-neutral-dark">{done.length} of {readable.length} regulations read{done.length ? `, ${done.filter(c => c.duties_made > 0).length} gave duties` : ''}.</p>
                     {none.length > 0 && <p className="mt-1 text-xs text-amber-900">{none.length} regulations have no requirements recorded, so they cannot be read yet: {none.slice(0, 6).map(c => c.official_name).join('; ')}{none.length > 6 ? ` and ${none.length - 6} more` : ''}. Add their requirements in Regulations and they will be read next time.</p>}
                     <button disabled={!!busy || todo.length === 0} onClick={() => run('auto', async () => {
-                      let made = 0, skipped = 0, failed = 0, next = 0, finished = 0
+                      let made = 0, skipped = 0, failed = 0, next = 0, finished = 0, firstError = ''
                       const worker = async () => {
                         while (next < todo.length) {
                           const c = todo[next++]
-                          try { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: c.reference_key, policy_type: type }) }); made += d.created.length; skipped += d.skipped_duplicates } catch { failed++ }
+                          try { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: c.reference_key, policy_type: type }) }); made += d.created.length; skipped += d.skipped_duplicates } catch (e: any) { failed++; if (!firstError) firstError = e?.message ?? '' }
                           finished++; setProgress(`Read ${finished} of ${todo.length}: ${c.official_name}`)
                         }
                       }
                       await worker()   // one at a time, so a duty that two regulations both support is only drafted once
                       setProgress(''); loadCov()
-                      return `Read ${todo.length - failed} regulations and drafted ${made} duties${skipped ? `, skipped ${skipped} repeats` : ''}${failed ? `. ${failed} could not be read this time: press the button again to retry them` : ''}. Check each duty and its source before approving.`
+                      return `Read ${todo.length - failed} regulations and drafted ${made} duties${skipped ? `, skipped ${skipped} repeats` : ''}${failed ? `. ${failed} could not be read this time: press the button again to retry them. The first problem was: ${firstError}` : ''}. Check each duty and its source before approving.`
                     })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
                       {busy === 'auto' ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}{todo.length === 0 ? 'Every regulation has been read' : done.length ? `Read the ${todo.length} not yet read` : `Read all ${todo.length} regulations`}
                     </button>

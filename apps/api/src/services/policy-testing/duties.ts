@@ -7,7 +7,7 @@
 // Verdicts: covered, partly, missing, and "elsewhere" (a duty that belongs in a procedure or another document, not in this policy, which is never counted as a gap).
 
 import { prisma } from '../../db/client'
-import { callClaude } from '../ai/claude'
+import { callClaude, callClaudeDetailed } from '../ai/claude'
 import { textWindows, inBatches } from '../analytics/in-batches'
 import { bestElement, policyTypeLabel, quoteInText, promptHash, findElsewhere, type ExpectedPoint } from './stress'
 
@@ -69,6 +69,22 @@ const norm = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[
 const words = (t: string) => new Set(norm(t).split(/[^a-z0-9']+/).filter(w => w.length > 3))
 const similar = (a: string, b: string): number => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let i = 0; for (const w of A) if (B.has(w)) i++; return i / (A.size + B.size - i) }
 
+/** The first complete JSON object in a reply, even when it is wrapped in a code fence or has a sentence before or after it. */
+export function parseJsonObject(text: string): any | null {
+  const t = String(text ?? '')
+  for (let start = t.indexOf('{'); start !== -1; start = t.indexOf('{', start + 1)) {
+    let depth = 0, inStr = false, esc = false
+    for (let i = start; i < t.length; i++) {
+      const c = t[i]
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue }
+      if (c === '"') inStr = true
+      else if (c === '{') depth++
+      else if (c === '}' && --depth === 0) { try { return JSON.parse(t.slice(start, i + 1)) } catch { break } }
+    }
+  }
+  return null
+}
+
 export const listDuties = (policyType?: string): Promise<Duty[]> =>
   policyType ? q(`select * from public.policy_duties where policy_type = $1 order by regulation_key, created_at`, policyType)
              : q(`select * from public.policy_duties order by policy_type, regulation_key, created_at`)
@@ -87,10 +103,16 @@ export async function draftDuties(input: { regulationKey: string; policyType: st
     '', 'AUTHORITATIVE REQUIREMENTS AND REQUIRED ELEMENTS:', requirements.slice(0, 30_000),
   ].join('\n')
   let j: any
+  let why = ''
   try {
-    const raw = await callClaude(sys, user, { maxTokens: 3000, temperature: 0.2, feature: 'policy_duty_drafter' })
-    j = JSON.parse(raw.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim())
-  } catch { return { created: [], skippedDuplicates: 0, error: 'The drafter could not produce duties this time. Please try again.' } }
+    const reply = await callClaudeDetailed(sys, user, { maxTokens: 6000, temperature: 0.2, feature: 'policy_duty_drafter' })
+    j = parseJsonObject(reply.text)
+    if (!j) why = reply.stopReason === 'max_tokens' ? 'the answer was cut off before it finished' : 'the answer was not in the expected form'
+  } catch (e: any) { why = String(e?.message ?? e).slice(0, 160) }
+  if (!j) {
+    console.error('[policy-duties] drafter failed for', input.regulationKey, '-', why)
+    return { created: [], skippedDuplicates: 0, error: `The drafter could not produce duties this time (${why}). Please try again.` }
+  }
   const existing = await listDuties(input.policyType)
   const sourceUrl = (reg.source_urls ?? [])[0] ?? ''
   const created: Duty[] = []

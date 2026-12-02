@@ -136,3 +136,12 @@ test('DUTIES: every duty rests on the record, the judge has a fourth verdict tha
   assert.match(duties, /similar\(e\.text, text\) >= 0\.6/)    // a duty that repeats one already listed is skipped
   assert.match(duties, /Read the whole policy text before you decide/)
 })
+
+test('DUTIES: the drafter reads its JSON even with a sentence or a code fence around it', async () => {
+  const { parseJsonObject } = await import('../services/policy-testing/duties')
+  assert.deepEqual(parseJsonObject('{"duties":[{"text":"a","from":"b"}]}'), { duties: [{ text: 'a', from: 'b' }] })
+  assert.deepEqual(parseJsonObject('Here you are:\n```json\n{"duties":[]}\n```\nDone.'), { duties: [] })
+  assert.deepEqual(parseJsonObject('{"duties":[{"text":"say \\"hi\\" {now}","from":"x"}]}'), { duties: [{ text: 'say "hi" {now}', from: 'x' }] })
+  assert.equal(parseJsonObject('no json here'), null)
+  assert.equal(parseJsonObject('{"duties":[{"text":"cut off'), null)
+})

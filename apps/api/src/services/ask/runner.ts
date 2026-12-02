@@ -3,6 +3,7 @@
 // the shape (one function returning the answer) is what a streaming route would call, with onText added later.
 import { withDeadEndFallback } from './dead-end'
 import Anthropic from '@anthropic-ai/sdk'
+import { samplingFor } from '../../lib/model-params'
 import { recordUsage, withAiFeature } from '../../lib/token-usage'
 import { checkAiTokenLimit } from '../../lib/ai-tokens'
 import { writeAuditLog } from '../../lib/audit'
@@ -58,7 +59,7 @@ export async function runAgent(o: { agentId: string; ctx: ToolContext; orgName: 
     for (; rounds < MAX_ROUNDS; ) {
       if (now() - started > MAX_RUN_MS) { stopped = 'time'; break }
       rounds++
-      const res = await client.messages.create({ model: MODEL(), max_tokens: MAX_TOKENS_PER_CALL, temperature: 0.2, system, tools: tools.length ? tools : undefined, messages: msgs })
+      const res = await client.messages.create({ model: MODEL(), max_tokens: MAX_TOKENS_PER_CALL, ...samplingFor(MODEL(), 0.2), system, tools: tools.length ? tools : undefined, messages: msgs })
       ;(deps.record ?? recordUsage)(MODEL(), res.usage)
       const calls = res.content.filter((b): b is Anthropic.Messages.ToolUseBlock => b.type === 'tool_use')
       const text = res.content.filter((b): b is Anthropic.Messages.TextBlock => b.type === 'text').map(b => b.text).join('\n').trim()

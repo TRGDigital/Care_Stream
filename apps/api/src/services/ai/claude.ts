@@ -1,3 +1,4 @@
+import { samplingFor } from '../../lib/model-params'
 import Anthropic from '@anthropic-ai/sdk'
 import { recordUsage, withAiFeature } from '../../lib/token-usage'
 
@@ -40,7 +41,7 @@ export async function callClaudeDetailed(
     const response = await client.messages.create({
       model,
       max_tokens: options?.maxTokens  ?? 4096,
-      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+      ...samplingFor(model, options?.temperature),
       system:     withBritishEnglish(systemPrompt),
       messages:   [{ role: 'user', content: userMessage }],
     })
@@ -67,7 +68,7 @@ export async function callClaude(
     const response = await client.messages.create({
       model,
       max_tokens: options?.maxTokens  ?? 4096,
-      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+      ...samplingFor(model, options?.temperature),
       system:     withBritishEnglish(systemPrompt),
       messages:   [{ role: 'user', content: userMessage }],
     })
@@ -98,7 +99,7 @@ export async function callClaudeWithImage(
   const response = await client.messages.create({
     model,
     max_tokens: options?.maxTokens ?? 300,
-    ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+    ...samplingFor(model, options?.temperature),
     system:     withBritishEnglish(systemPrompt),
     messages:   [{ role: 'user', content: [
       { type: 'image', source: { type: 'base64', media_type: mediaType, data: imageBase64 } },
@@ -122,7 +123,7 @@ export async function callClaudeStream(
     const stream = client.messages.stream({
       model,
       max_tokens: options?.maxTokens ?? 4096,
-      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+      ...samplingFor(model, options?.temperature),
       system:   withBritishEnglish(systemPrompt),
       messages,
     })
@@ -147,7 +148,7 @@ export async function callClaudeWithHistory(
     const response = await client.messages.create({
       model:      MODEL,
       max_tokens: options?.maxTokens  ?? 4096,
-      ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
+      ...samplingFor(MODEL, options?.temperature),
       system:     withBritishEnglish(systemPrompt),
       messages,
     })

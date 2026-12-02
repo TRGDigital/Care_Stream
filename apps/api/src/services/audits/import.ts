@@ -6,6 +6,7 @@
 // same parser the builder uses, so an import can never produce an audit the builder could not.
 
 import Anthropic from '@anthropic-ai/sdk'
+import { samplingFor } from '../../lib/model-params'
 import sharp from 'sharp'
 import { prisma } from '../../db/client'
 import { recordUsage, withAiFeature } from '../../lib/token-usage'
@@ -92,7 +93,7 @@ export async function draftAuditFromFile(file: { buffer: Buffer; mimetype: strin
   content.push({ type: 'text', text: 'Convert this audit into the JSON described.' })
 
   const reply = await withAiFeature('audit_import', async () => {
-    const response = await client.messages.create({ model: MODEL, max_tokens: 12000, temperature: 0, system, messages: [{ role: 'user', content }] })
+    const response = await client.messages.create({ model: MODEL, max_tokens: 12000, ...samplingFor(MODEL, 0), system, messages: [{ role: 'user', content }] })
     recordUsage(MODEL, response.usage)
     if (response.stop_reason === 'max_tokens') throw new Error('That audit is too long to import in one go. Try splitting it into smaller files.')
     const block = response.content.find((b: any) => b.type === 'text') as any

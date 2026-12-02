@@ -161,3 +161,16 @@ test('MODELS: no code uses a model id Anthropic has retired (claude-sonnet-4-5 w
   walk(path.resolve(__dirname, '..'))
   assert.deepEqual(hits, [])
 })
+
+test('MODELS: temperature is left out for the 5.x models (they reject it with a 400) and kept for Haiku 4.5', async () => {
+  const { samplingFor } = await import('./model-params')
+  assert.deepEqual(samplingFor('claude-sonnet-5-5', 0.2), {})
+  assert.deepEqual(samplingFor('claude-opus-5-5', 0), {})
+  assert.deepEqual(samplingFor('claude-haiku-4-5-20251001', 0.3), { temperature: 0.3 })
+  assert.deepEqual(samplingFor('claude-sonnet-5-5', undefined), {})
+  // no Anthropic call in the API may pass a temperature of its own
+  const read = (f: string) => fs.readFileSync(path.resolve(__dirname, f), 'utf8')
+  assert.doesNotMatch(read('../services/ai/claude.ts'), /\{ temperature: options\.temperature \}/)
+  assert.match(read('../services/ask/runner.ts'), /samplingFor\(MODEL\(\), 0\.2\)/)
+  assert.match(read('../services/audits/import.ts'), /samplingFor\(MODEL, 0\)/)
+})

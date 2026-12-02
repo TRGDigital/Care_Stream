@@ -41,13 +41,13 @@ export const DEFAULT_DUTY_DRAFTER_PROMPT = `You write the DUTIES a UK care polic
 
 You are given a regulation record (its name, whether it is statutory or advisory, its authoritative requirements and its required elements) and a policy type.
 
-Write between 3 and 10 duties. Each duty is ONE thing a policy of this type must tell staff: one action, responsibility or fact. Write in plain words. For each give:
+Write up to 10 duties. Each duty is ONE thing a policy of this type must tell staff: one action, responsibility or fact. Write in plain words. For each give:
 - "text": what the policy must say (for example "Staff must report an unwitnessed fall to the nurse in charge straight away")
 - "from": the wording of the requirement or required element it comes from, copied EXACTLY from the record
 
 Rules:
 - Every duty MUST be taken from, or directly supported by, the record. Never add a requirement the record does not support. If the record gives too little for a duty, leave it out.
-- Only duties that belong in a policy of the given type. Leave out things that belong to a different kind of policy.
+- Only duties that belong in a policy of the given type. Leave out things that belong to a different kind of policy. Many records are general (health and safety, safe care and treatment, governance) and say little about this type: write only what the record really says that a policy of this type must state. If it says nothing relevant, return an empty list.
 - No two duties may say the same thing.
 - Do not write clinical advice.
 
@@ -107,7 +107,8 @@ export async function draftDuties(input: { regulationKey: string; policyType: st
       values ($1, $2, $3, $4, $5, $6, 'draft') returning *`, input.policyType, input.regulationKey, text, reg.official_name, sourceUrl, source.slice(0, 500))
     created.push(row)
   }
-  return created.length || skipped ? { created, skippedDuplicates: skipped } : { created: [], skippedDuplicates: 0, error: 'The drafter did not return a usable duty. Please try again.' }
+  if (!Array.isArray(j?.duties)) return { created: [], skippedDuplicates: 0, error: 'The drafter did not return a usable answer. Please try again.' }
+  return { created, skippedDuplicates: skipped }   // none is a valid answer: this regulation says nothing a policy of this type must state
 }
 
 const RANK: Record<DutyVerdict, number> = { missing: 0, elsewhere: 1, partly: 2, covered: 3 }

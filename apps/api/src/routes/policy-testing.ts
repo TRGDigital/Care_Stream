@@ -173,14 +173,20 @@ policyTestingAdminRouter.get('/duties', async (_req: Request, res: Response) => 
   } catch (e: any) { err(res, 'DUTIES_FAILED', 'Could not load the duties. Has the policy_duties table been created?', 500) }
 })
 
-/** The regulations that apply to a policy type: those whose own expected policy titles, or whose name, are the kind of policy this type matches. */
+/** The regulations that apply to a policy type. A regulation rarely carries the topic in its title (there is no "falls regulation"), so each record is read: its name, expected policy titles, summary, required elements and requirements are searched
+ *  for the type's own words, and the records that mention it most come first. The drafter then keeps only the duties that belong in a policy of this type, so a general regulation that says little about it gives none. */
 policyTestingAdminRouter.get('/duties/matches', async (req: Request, res: Response) => {
   try {
     const type = String(req.query.type ?? '')
-    if (!POLICY_TYPES.some(t => t.key === type)) { err(res, 'VALIDATION_ERROR', 'Unknown policy type.', 400); return }
-    const regs = await (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, expected_policy_titles: true, required_elements: true, authoritative_requirements: true } })
-    const matches = (regs as any[]).filter(r => policyMatchesType({ name: [r.official_name, ...(r.expected_policy_titles ?? [])].join(' ') }, type))
-      .map(r => ({ reference_key: r.reference_key, official_name: r.official_name, has_requirements: String(r.authoritative_requirements ?? '').trim().length + (r.required_elements ?? []).join('').length >= 40 }))
+    const def = POLICY_TYPES.find(t => t.key === type)
+    if (!def) { err(res, 'VALIDATION_ERROR', 'Unknown policy type.', 400); return }
+    const rx = new RegExp(def.match.source, 'gi')
+    const regs = await (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, expected_policy_titles: true, summary: true, required_elements: true, authoritative_requirements: true } })
+    const matches = (regs as any[]).map(r => {
+      const reqText = String(r.authoritative_requirements ?? '').trim()
+      const hits = (`${r.official_name} ${(r.expected_policy_titles ?? []).join(' ')} ${r.summary ?? ''} ${(r.required_elements ?? []).join(' ')} ${reqText}`.match(rx) ?? []).length
+      return { reference_key: r.reference_key, official_name: r.official_name, hits, has_requirements: reqText.length + (r.required_elements ?? []).join('').length >= 40 }
+    }).filter(r => r.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 20)
     ok(res, { type, matches })
   } catch { err(res, 'ERROR', 'Could not find the regulations.', 500) }
 })

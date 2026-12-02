@@ -174,3 +174,9 @@ test('MODELS: temperature is left out for the 5.x models (they reject it with a 
   assert.match(read('../services/ask/runner.ts'), /samplingFor\(MODEL\(\), 0\.2\)/)
   assert.match(read('../services/audits/import.ts'), /samplingFor\(MODEL, 0\)/)
 })
+
+test('MODELS: the answer is the first TEXT block of a reply, not content[0] (newer models can put a reasoning block first)', () => {
+  const src = fs.readFileSync(path.resolve(__dirname, '../services/ai/claude.ts'), 'utf8')
+  assert.doesNotMatch(src, /\.content\[0\]\s*$/m)
+  assert.equal((src.match(/firstTextBlock\(/g) ?? []).length, 6)   // the helper and its five uses
+})

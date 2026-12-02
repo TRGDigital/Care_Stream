@@ -16,6 +16,16 @@ const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-5-5'
 const BRITISH_ENGLISH = 'Always write in British English. Use British spelling and terminology throughout (e.g. authorise, organise, recognise, prioritise, minimise, colour, behaviour, centre, licence, enrolment, fulfil, programme, practising, whilst). Never use American spellings such as authorize, organize, color, behavior, center, license, enrollment.'
 const withBritishEnglish = (systemPrompt: string) => `${BRITISH_ENGLISH}\n\n${systemPrompt}`
 
+/** The first text block of a reply. The newer models can put a reasoning block before the answer, so the answer is not always content[0]. */
+function firstTextBlock(content: Array<{ type: string }>): any {
+  return content.find(b => b.type === 'text') ?? content[0]
+}
+
+/** Why a reply had no answer text: what it did contain and why it stopped. */
+function noTextMessage(r: { content: Array<{ type: string }>; stop_reason?: string | null }): string {
+  return `Claude returned no text content (blocks: ${r.content.map(b => b.type).join(', ') || 'none'}; stopped: ${r.stop_reason ?? 'unknown'})`
+}
+
 export interface ClaudeOptions {
   maxTokens?:  number
   temperature?: number
@@ -48,9 +58,9 @@ export async function callClaudeDetailed(
 
     recordUsage(model, response.usage)
 
-    const block = response.content[0]
+    const block = firstTextBlock(response.content)
     if (!block || block.type !== 'text') {
-      throw new Error('Claude returned no text content')
+      throw new Error(noTextMessage(response))
     }
 
     return { text: block.text, stopReason: response.stop_reason ?? null }
@@ -75,9 +85,9 @@ export async function callClaude(
 
     recordUsage(model, response.usage)
 
-    const block = response.content[0]
+    const block = firstTextBlock(response.content)
     if (!block || block.type !== 'text') {
-      throw new Error('Claude returned no text content')
+      throw new Error(noTextMessage(response))
     }
 
     return block.text
@@ -107,8 +117,8 @@ export async function callClaudeWithImage(
     ] }],
   })
   recordUsage(model, response.usage)
-  const block = response.content[0]
-  if (!block || block.type !== 'text') throw new Error('Claude returned no text content')
+  const block = firstTextBlock(response.content)
+  if (!block || block.type !== 'text') throw new Error(noTextMessage(response))
   return block.text
 }
 
@@ -130,8 +140,8 @@ export async function callClaudeStream(
     stream.on('text', (delta) => onText(delta))
     const final = await stream.finalMessage()
     recordUsage(model, final.usage)
-    const block = final.content[0]
-    if (!block || block.type !== 'text') throw new Error('Claude returned no text content')
+    const block = firstTextBlock(final.content)
+    if (!block || block.type !== 'text') throw new Error(noTextMessage(final))
     return block.text
   }
   return options?.feature ? withAiFeature(options.feature, exec) : exec()
@@ -155,9 +165,9 @@ export async function callClaudeWithHistory(
 
     recordUsage(MODEL, response.usage)
 
-    const block = response.content[0]
+    const block = firstTextBlock(response.content)
     if (!block || block.type !== 'text') {
-      throw new Error('Claude returned no text content')
+      throw new Error(noTextMessage(response))
     }
 
     return block.text

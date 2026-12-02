@@ -38,6 +38,8 @@ export default function PolicyTestingPage() {
   const [policyId, setPolicyId] = useState('')
   const [report, setReport] = useState<{ r: Report; name: string } | null>(null)
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null)
+  const [matches, setMatches] = useState<Array<{ reference_key: string; official_name: string; has_requirements: boolean }> | null>(null)
+  const [progress, setProgress] = useState('')
 
   const call = useCallback(async (path: string, init: RequestInit = {}) => {
     const r = await fetch(`${API_URL}/admin/policy-testing${path}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(init.headers ?? {}) } })
@@ -47,6 +49,7 @@ export default function PolicyTestingPage() {
   }, [token])
   const load = useCallback(async () => { if (!token) return; try { setData(await call('/duties')) } catch (e: any) { setMsg(e.message) } }, [token, call])
   useEffect(() => { void load() }, [load])
+  useEffect(() => { setMatches(null); if (view === 'duties' && token) call(`/duties/matches?type=${type}`).then(d => setMatches(d.matches)).catch(() => setMatches([])) }, [view, type, token, call])
   useEffect(() => { if (view === 'test' && token && !policies) call('/duties/policies').then(d => setPolicies(d.policies)).catch(e => setMsg(e.message)) }, [view, token, policies, call])
 
   async function run(label: string, fn: () => Promise<string | void>) {
@@ -93,8 +96,30 @@ export default function PolicyTestingPage() {
               <p className="mt-2 text-xs text-neutral-mid">Start with Falls, Safeguarding adults and Medication and medicines. {approved} approved for this type.</p>
             </section>
 
+            <section className="rounded-2xl border border-teal bg-teal-light p-5">
+              <h2 className="text-lg font-bold text-neutral-dark">Draft everything for this policy type</h2>
+              <p className="mt-1 text-sm text-neutral-dark">CareStream finds the regulations that apply to {types.find(t => t.key === type)?.label ?? 'this type'} and drafts the duties from each one, skipping any that repeat. You then check and approve them below.</p>
+              {matches === null ? <Loader2 className="mt-3 animate-spin text-neutral-mid" /> : (
+                <>
+                  <p className="mt-2 text-xs text-neutral-dark">{matches.filter(m => m.has_requirements).length} regulations apply{matches.some(m => !m.has_requirements) ? ` (${matches.filter(m => !m.has_requirements).length} more have no requirements recorded and are skipped)` : ''}.{matches.length ? ' ' : ''}{matches.slice(0, 8).map(m => m.official_name).join(', ')}{matches.length > 8 ? ` and ${matches.length - 8} more` : ''}</p>
+                  <button disabled={!!busy || !matches.some(m => m.has_requirements)} onClick={() => run('auto', async () => {
+                    const todo = matches.filter(m => m.has_requirements); let made = 0, skipped = 0, failed = 0
+                    for (let i = 0; i < todo.length; i++) {
+                      setProgress(`Drafting ${i + 1} of ${todo.length}: ${todo[i].official_name}`)
+                      try { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: todo[i].reference_key, policy_type: type }) }); made += d.created.length; skipped += d.skipped_duplicates } catch { failed++ }
+                    }
+                    setProgress('')
+                    return `Drafted ${made} duties from ${todo.length} regulations${skipped ? `, skipped ${skipped} repeats` : ''}${failed ? `, ${failed} regulations could not be drafted` : ''}. Check each one and its source before approving.`
+                  })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                    {busy === 'auto' ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}Draft all duties for this type
+                  </button>
+                  {progress && <p className="mt-2 text-xs font-semibold text-neutral-dark">{progress}</p>}
+                </>
+              )}
+            </section>
+
             <section className="rounded-2xl border border-gray-100 bg-white p-5">
-              <h2 className="text-lg font-bold text-neutral-dark">Draft duties from a regulation</h2>
+              <h2 className="text-lg font-bold text-neutral-dark">Or draft from one regulation</h2>
               <p className="mt-1 text-xs text-neutral-mid">The drafter writes 3 to 10 duties from the regulation record only. A duty without wording in the record is dropped, and one that repeats a duty already on the list is skipped.</p>
               <input value={regQuery} onChange={e => setRegQuery(e.target.value)} placeholder="Search regulations" aria-label="Search regulations" className="mt-3 w-full rounded-xl border border-gray-200 p-2 text-sm" />
               <select value={reg} onChange={e => setReg(e.target.value)} aria-label="Regulation" className="mt-2 w-full rounded-xl border border-gray-200 p-2 text-sm">

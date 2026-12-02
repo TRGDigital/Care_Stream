@@ -173,6 +173,18 @@ policyTestingAdminRouter.get('/duties', async (_req: Request, res: Response) => 
   } catch (e: any) { err(res, 'DUTIES_FAILED', 'Could not load the duties. Has the policy_duties table been created?', 500) }
 })
 
+/** The regulations that apply to a policy type: those whose own expected policy titles, or whose name, are the kind of policy this type matches. */
+policyTestingAdminRouter.get('/duties/matches', async (req: Request, res: Response) => {
+  try {
+    const type = String(req.query.type ?? '')
+    if (!POLICY_TYPES.some(t => t.key === type)) { err(res, 'VALIDATION_ERROR', 'Unknown policy type.', 400); return }
+    const regs = await (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, expected_policy_titles: true, required_elements: true, authoritative_requirements: true } })
+    const matches = (regs as any[]).filter(r => policyMatchesType({ name: [r.official_name, ...(r.expected_policy_titles ?? [])].join(' ') }, type))
+      .map(r => ({ reference_key: r.reference_key, official_name: r.official_name, has_requirements: String(r.authoritative_requirements ?? '').trim().length + (r.required_elements ?? []).join('').length >= 40 }))
+    ok(res, { type, matches })
+  } catch { err(res, 'ERROR', 'Could not find the regulations.', 500) }
+})
+
 policyTestingAdminRouter.post('/duties/draft', async (req: Request, res: Response) => {
   const regulationKey = String(req.body?.regulation_key ?? ''), policyType = String(req.body?.policy_type ?? '')
   if (!regulationKey || !POLICY_TYPES.some(t => t.key === policyType)) { err(res, 'VALIDATION_ERROR', 'Choose a regulation and a policy type.', 400); return }

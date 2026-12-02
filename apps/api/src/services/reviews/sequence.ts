@@ -8,6 +8,7 @@ import { siteUrl } from '../../lib/urls'
 // Nothing reaches the site without the person's consent tick and Len's approval (Platform > Reviews).
 //
 // Sending is off unless REVIEW_SEQUENCE_LIVE=1. The preview emails go to the platform owner first.
+// All three emails approved by Len on 2 Dec 2026 (wording is fixed; change it only with his say so).
 
 const DAY = 86_400_000
 const BATCH = 25                                  // emails per run, so a first run never floods

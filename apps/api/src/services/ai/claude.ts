@@ -2,13 +2,13 @@ import Anthropic from '@anthropic-ai/sdk'
 import { recordUsage, withAiFeature } from '../../lib/token-usage'
 
 // §4.3 — Claude API client.
-// Model: claude-sonnet-4-5 (configurable via CLAUDE_MODEL env var).
+// Model: claude-sonnet-5-5 (configurable via CLAUDE_MODEL env var). claude-sonnet-4-5 was retired on 2026-11-30, after which every call that used it failed.
 // Temperature 0 for full-policy Prompt B (deterministic formatting).
 // Temperature 0.3 for Prompt A (allows natural phrasing variation).
 
 const client = new Anthropic()
 
-const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5'
+const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-5-5'
 
 // Applied to every system prompt: this is a UK care product, so all generated content must
 // use British English. Translations use a separate client and are unaffected.

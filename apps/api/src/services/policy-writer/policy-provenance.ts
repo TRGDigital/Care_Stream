@@ -25,7 +25,7 @@ import { prisma } from '../../db/client'
 import { callClaude } from '../ai/claude'
 import { questionsForReferenceKeys, regulationsWithoutQuestions, INTAKE_QUESTIONS, type IntakeQuestion } from '../../data/policy-intake-questions'
 
-const MODEL_SONNET = 'claude-sonnet-4-5-20250929'
+const MODEL_SONNET = 'claude-sonnet-5-5'
 
 export type ProvenanceElement = { text: string; met: boolean | null }
 

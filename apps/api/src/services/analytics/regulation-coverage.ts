@@ -46,7 +46,7 @@ import { resolveServiceProfile, regulationAppliesToTenant } from '../../lib/serv
 import { isPolicyDocument } from '../../lib/document-kind'
 
 const HAIKU = 'claude-haiku-4-5-20251001'
-const SONNET = 'claude-sonnet-4-5'
+const SONNET = 'claude-sonnet-5-5'
 
 // How much of a policy the elements pass reads. Policies in a commercial pack run to tens of
 // thousands of characters; the old 12k cap was itself a source of false "missing element".

@@ -13,7 +13,7 @@ import { extractText } from '../rag/extractor'
 import { parseEditorPayload, type EditorPayload } from './template-editor'
 
 const client = new Anthropic()
-const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5'
+const MODEL = process.env.CLAUDE_MODEL ?? 'claude-sonnet-5-5'
 
 export const IMPORT_TYPES: Record<string, 'pdf' | 'docx' | 'odt' | 'text' | 'image'> = {
   'application/pdf': 'pdf',

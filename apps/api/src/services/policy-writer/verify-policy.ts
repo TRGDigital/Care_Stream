@@ -19,7 +19,7 @@ import { prisma } from '../../db/client'
 import { callClaude } from '../ai/claude'
 import { intakeFactsFor, intakeUnknownsFor } from './intake-answers'
 
-const MODEL_SONNET = 'claude-sonnet-4-5-20250929'
+const MODEL_SONNET = 'claude-sonnet-5-5'
 
 // Organisations and instruments that a current policy must not cite as extant.
 // Mirrors the policy-lint families; kept to unambiguous cases so the gate cannot

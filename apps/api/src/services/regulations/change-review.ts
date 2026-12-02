@@ -15,7 +15,7 @@
 import { prisma } from '../../db/client'
 import { callClaude } from '../ai/claude'
 
-const MODEL = 'claude-sonnet-4-5-20250929'
+const MODEL = 'claude-sonnet-5-5'
 
 /** Cap on each side of the diff. Long enough to carry a real amendment, short enough that a
  *  wholesale page rebuild does not store a novel. */

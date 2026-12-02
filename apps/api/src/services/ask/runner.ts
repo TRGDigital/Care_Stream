@@ -20,7 +20,7 @@ import { type ResolvedContext } from './page-context'
 export const MAX_ROUNDS = 6
 export const MAX_TOKENS_PER_CALL = 2200
 export const MAX_RUN_MS = 70_000
-const MODEL = () => process.env.ASK_MODEL ?? process.env.CLAUDE_MODEL ?? 'claude-sonnet-4-5'
+const MODEL = () => process.env.ASK_MODEL ?? process.env.CLAUDE_MODEL ?? 'claude-sonnet-5-5'
 
 export interface RunDeps {
   client?: Pick<Anthropic, 'messages'>

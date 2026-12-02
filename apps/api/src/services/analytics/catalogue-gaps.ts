@@ -187,7 +187,7 @@ export async function evidenceFor(tenantId: string, query: string, terms: string
 // elsewhere". A sentence or two that touch the subject are a "mention only". Nothing relevant is "not found".
 // Only "mention only" and "not found" count as a gap we would put to a client.
 // Every quote is checked by code against the real passages, so the model cannot invent evidence.
-const SONNET = 'claude-sonnet-4-5'
+const SONNET = 'claude-sonnet-5-5'
 export type GapVerdict = 'covered' | 'covered_elsewhere' | 'needs_review' | 'mention_only' | 'not_found'
 export type GapVerification = {
   slug: string; title: string; verdict: GapVerdict; real_gap: boolean

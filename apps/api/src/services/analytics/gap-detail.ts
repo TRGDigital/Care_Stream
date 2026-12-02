@@ -22,7 +22,7 @@ import { queryVectors, getTenantNamespace } from '../vector/pinecone'
 import { callClaude } from '../ai/claude'
 import { downloadExtractedText } from '../storage/s3'
 
-const SONNET = 'claude-sonnet-4-5'
+const SONNET = 'claude-sonnet-5-5'
 // NO CAP on how many points a regulation's curated checklist can have: every point is assessed. A long checklist is simply worked through in several AI calls of at most BATCH points
 // each (the size the prompts and reply limits were tuned on), so no point is ever dropped or a reply cut off. MAX_REQUIREMENTS applies ONLY to the model-derived fallback for a
 // regulation that has no curated checklist at all.

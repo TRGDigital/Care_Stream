@@ -27,7 +27,7 @@ import { ROLE_PHRASES } from '../../lib/role-phrases'
 import { purchaseIntakeState } from './intake'
 import { intakeFactsFor, intakeUnknownsFor } from './intake-answers'
 
-const MODEL_SONNET = 'claude-sonnet-4-5-20250929'
+const MODEL_SONNET = 'claude-sonnet-5-5'
 
 type Reg = {
   reference_key: string

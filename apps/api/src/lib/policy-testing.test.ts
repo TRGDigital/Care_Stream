@@ -145,3 +145,19 @@ test('DUTIES: the drafter reads its JSON even with a sentence or a code fence ar
   assert.equal(parseJsonObject('no json here'), null)
   assert.equal(parseJsonObject('{"duties":[{"text":"cut off'), null)
 })
+
+test('MODELS: no code uses a model id Anthropic has retired (claude-sonnet-4-5 was retired on 2026-11-30 and every call using it failed)', () => {
+  const retired = /claude-(sonnet-4-5|sonnet-4-2025|sonnet-4-[0-9]{8}|opus-4-1|opus-4-2025|opus-4-5|3-)/
+  const hits: string[] = []
+  const walk = (dir: string) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const f = path.join(dir, e.name)
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(f); continue }
+      if (!/\.ts$/.test(e.name) || /\.test\.ts$/.test(e.name) || e.name === 'token-usage.ts') continue   // the price table keeps old names so old costs still resolve
+      const text = fs.readFileSync(f, 'utf8')
+      text.split('\n').forEach((line, i) => { if (retired.test(line) && !/^\s*(\/\/|\*)/.test(line)) hits.push(`${path.relative(path.resolve(__dirname, '..'), f)}:${i + 1}`) })
+    }
+  }
+  walk(path.resolve(__dirname, '..'))
+  assert.deepEqual(hits, [])
+})

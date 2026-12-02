@@ -14,3 +14,13 @@ create table if not exists public.policy_duties (
 );
 create index if not exists policy_duties_type on public.policy_duties (policy_type, status);
 alter table public.policy_duties enable row level security;   -- API only (service role)
+
+-- Which regulations have been read, in full, for which policy type (so "every regulation was read" can be shown, and a re-run skips them).
+create table if not exists public.policy_duty_reads (
+  policy_type    text not null,
+  regulation_key text not null,
+  read_at        timestamptz not null default now(),
+  duties_made    int not null default 0,
+  primary key (policy_type, regulation_key)
+);
+alter table public.policy_duty_reads enable row level security;   -- API only (service role)

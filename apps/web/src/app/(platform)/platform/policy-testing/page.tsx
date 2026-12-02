@@ -38,7 +38,7 @@ export default function PolicyTestingPage() {
   const [policyId, setPolicyId] = useState('')
   const [report, setReport] = useState<{ r: Report; name: string } | null>(null)
   const [edit, setEdit] = useState<{ id: string; text: string } | null>(null)
-  const [matches, setMatches] = useState<Array<{ reference_key: string; official_name: string; has_requirements: boolean }> | null>(null)
+  const [cov, setCov] = useState<Array<{ reference_key: string; official_name: string; has_requirements: boolean; read_at: string | null; duties_made: number }> | null>(null)
   const [progress, setProgress] = useState('')
 
   const call = useCallback(async (path: string, init: RequestInit = {}) => {
@@ -49,7 +49,8 @@ export default function PolicyTestingPage() {
   }, [token])
   const load = useCallback(async () => { if (!token) return; try { setData(await call('/duties')) } catch (e: any) { setMsg(e.message) } }, [token, call])
   useEffect(() => { void load() }, [load])
-  useEffect(() => { setMatches(null); if (view === 'duties' && token) call(`/duties/matches?type=${type}`).then(d => setMatches(d.matches)).catch(() => setMatches([])) }, [view, type, token, call])
+  const loadCov = useCallback(() => { if (view === 'duties' && token) call(`/duties/coverage?type=${type}`).then(d => setCov(d.regulations)).catch(e => { setCov([]); setMsg(e.message) }) }, [view, type, token, call])
+  useEffect(() => { setCov(null); loadCov() }, [loadCov])
   useEffect(() => { if (view === 'test' && token && !policies) call('/duties/policies').then(d => setPolicies(d.policies)).catch(e => setMsg(e.message)) }, [view, token, policies, call])
 
   async function run(label: string, fn: () => Promise<string | void>) {
@@ -97,25 +98,33 @@ export default function PolicyTestingPage() {
             </section>
 
             <section className="rounded-2xl border border-teal bg-teal-light p-5">
-              <h2 className="text-lg font-bold text-neutral-dark">Draft everything for this policy type</h2>
-              <p className="mt-1 text-sm text-neutral-dark">CareStream finds the regulations that mention {types.find(t => t.key === type)?.label ?? 'this type'} (the ones that mention it most come first) and drafts only the duties from each that belong in this kind of policy. A general regulation that says little about it gives none, and repeats are skipped. You then check and approve them below.</p>
-              {matches === null ? <Loader2 className="mt-3 animate-spin text-neutral-mid" /> : (
-                <>
-                  <p className="mt-2 text-xs text-neutral-dark">{matches.filter(m => m.has_requirements).length} regulations mention it{matches.some(m => !m.has_requirements) ? ` (${matches.filter(m => !m.has_requirements).length} more have no requirements recorded and are skipped)` : ''}.{matches.length ? ' ' : ''}{matches.slice(0, 8).map(m => m.official_name).join(', ')}{matches.length > 8 ? ` and ${matches.length - 8} more` : ''}</p>
-                  <button disabled={!!busy || !matches.some(m => m.has_requirements)} onClick={() => run('auto', async () => {
-                    const todo = matches.filter(m => m.has_requirements); let made = 0, skipped = 0, failed = 0
-                    for (let i = 0; i < todo.length; i++) {
-                      setProgress(`Drafting ${i + 1} of ${todo.length}: ${todo[i].official_name}`)
-                      try { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: todo[i].reference_key, policy_type: type }) }); made += d.created.length; skipped += d.skipped_duplicates } catch { failed++ }
-                    }
-                    setProgress('')
-                    return `Drafted ${made} duties from ${todo.length} regulations checked${skipped ? `, skipped ${skipped} repeats` : ''}${failed ? `, ${failed} regulations could not be drafted` : ''}. Check each one and its source before approving.`
-                  })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
-                    {busy === 'auto' ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}Draft all duties for this type
-                  </button>
-                  {progress && <p className="mt-2 text-xs font-semibold text-neutral-dark">{progress}</p>}
-                </>
-              )}
+              <h2 className="text-lg font-bold text-neutral-dark">Read every regulation for this policy type</h2>
+              <p className="mt-1 text-sm text-neutral-dark">Every regulation is read in full for {types.find(t => t.key === type)?.label ?? 'this type'}. Nothing is chosen by its title or by a keyword: the drafter reads each requirement and keeps only the duties a policy of this type must state. A regulation that says nothing relevant gives none, and repeats are skipped. Regulations already read are not read again.</p>
+              {cov === null ? <Loader2 className="mt-3 animate-spin text-neutral-mid" /> : (() => {
+                const readable = cov.filter(c => c.has_requirements), done = readable.filter(c => c.read_at), todo = readable.filter(c => !c.read_at), none = cov.filter(c => !c.has_requirements)
+                return (
+                  <>
+                    <p className="mt-3 text-sm font-semibold text-neutral-dark">{done.length} of {readable.length} regulations read{done.length ? `, ${done.filter(c => c.duties_made > 0).length} gave duties` : ''}.</p>
+                    {none.length > 0 && <p className="mt-1 text-xs text-amber-900">{none.length} regulations have no requirements recorded, so they cannot be read yet: {none.slice(0, 6).map(c => c.official_name).join('; ')}{none.length > 6 ? ` and ${none.length - 6} more` : ''}. Add their requirements in Regulations and they will be read next time.</p>}
+                    <button disabled={!!busy || todo.length === 0} onClick={() => run('auto', async () => {
+                      let made = 0, skipped = 0, failed = 0, next = 0, finished = 0
+                      const worker = async () => {
+                        while (next < todo.length) {
+                          const c = todo[next++]
+                          try { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: c.reference_key, policy_type: type }) }); made += d.created.length; skipped += d.skipped_duplicates } catch { failed++ }
+                          finished++; setProgress(`Read ${finished} of ${todo.length}: ${c.official_name}`)
+                        }
+                      }
+                      await worker()   // one at a time, so a duty that two regulations both support is only drafted once
+                      setProgress(''); loadCov()
+                      return `Read ${todo.length - failed} regulations and drafted ${made} duties${skipped ? `, skipped ${skipped} repeats` : ''}${failed ? `. ${failed} could not be read this time: press the button again to retry them` : ''}. Check each duty and its source before approving.`
+                    })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                      {busy === 'auto' ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}{todo.length === 0 ? 'Every regulation has been read' : done.length ? `Read the ${todo.length} not yet read` : `Read all ${todo.length} regulations`}
+                    </button>
+                    {progress && <p className="mt-2 text-xs font-semibold text-neutral-dark">{progress}</p>}
+                  </>
+                )
+              })()}
             </section>
 
             <section className="rounded-2xl border border-gray-100 bg-white p-5">

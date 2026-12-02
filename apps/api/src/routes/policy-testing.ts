@@ -173,22 +173,22 @@ policyTestingAdminRouter.get('/duties', async (_req: Request, res: Response) => 
   } catch (e: any) { err(res, 'DUTIES_FAILED', 'Could not load the duties. Has the policy_duties table been created?', 500) }
 })
 
-/** The regulations that apply to a policy type. A regulation rarely carries the topic in its title (there is no "falls regulation"), so each record is read: its name, expected policy titles, summary, required elements and requirements are searched
- *  for the type's own words, and the records that mention it most come first. The drafter then keeps only the duties that belong in a policy of this type, so a general regulation that says little about it gives none. */
-policyTestingAdminRouter.get('/duties/matches', async (req: Request, res: Response) => {
+/** EVERY active regulation, for one policy type, with whether it has been read for that type yet. Nothing is chosen by title or by keyword: the drafter reads each record in full and decides what, if anything, a policy of this type must state. */
+policyTestingAdminRouter.get('/duties/coverage', async (req: Request, res: Response) => {
   try {
     const type = String(req.query.type ?? '')
-    const def = POLICY_TYPES.find(t => t.key === type)
-    if (!def) { err(res, 'VALIDATION_ERROR', 'Unknown policy type.', 400); return }
-    const rx = new RegExp(def.match.source, 'gi')
-    const regs = await (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, expected_policy_titles: true, summary: true, required_elements: true, authoritative_requirements: true } })
-    const matches = (regs as any[]).map(r => {
-      const reqText = String(r.authoritative_requirements ?? '').trim()
-      const hits = (`${r.official_name} ${(r.expected_policy_titles ?? []).join(' ')} ${r.summary ?? ''} ${(r.required_elements ?? []).join(' ')} ${reqText}`.match(rx) ?? []).length
-      return { reference_key: r.reference_key, official_name: r.official_name, hits, has_requirements: reqText.length + (r.required_elements ?? []).join('').length >= 40 }
-    }).filter(r => r.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 20)
-    ok(res, { type, matches })
-  } catch { err(res, 'ERROR', 'Could not find the regulations.', 500) }
+    if (!POLICY_TYPES.some(t => t.key === type)) { err(res, 'VALIDATION_ERROR', 'Unknown policy type.', 400); return }
+    const [regs, reads] = await Promise.all([
+      (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, required_elements: true, authoritative_requirements: true }, orderBy: { official_name: 'asc' } }),
+      (prisma as any).$queryRawUnsafe(`select regulation_key, read_at, duties_made from public.policy_duty_reads where policy_type = $1`, type) as Promise<any[]>,
+    ])
+    const readBy = new Map<string, any>(reads.map(r => [r.regulation_key, r]))
+    ok(res, { type, regulations: (regs as any[]).map(r => ({
+      reference_key: r.reference_key, official_name: r.official_name,
+      has_requirements: String(r.authoritative_requirements ?? '').trim().length + (r.required_elements ?? []).join('').length >= 40,
+      read_at: readBy.get(r.reference_key)?.read_at ?? null, duties_made: readBy.get(r.reference_key)?.duties_made ?? 0,
+    })) })
+  } catch { err(res, 'ERROR', 'Could not load the regulations. Has the policy_duty_reads table been created?', 500) }
 })
 
 policyTestingAdminRouter.post('/duties/draft', async (req: Request, res: Response) => {

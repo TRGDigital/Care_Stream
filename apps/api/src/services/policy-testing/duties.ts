@@ -39,7 +39,7 @@ Include every duty exactly once, using its id.`
 
 export const DEFAULT_DUTY_DRAFTER_PROMPT = `You write the DUTIES a UK care policy of a given type must state, from one regulation record.
 
-You are given a regulation record (its name, whether it is statutory or advisory, its authoritative requirements and its required elements) and a policy type.
+You are given a regulation record (its name, whether it is statutory or advisory, its authoritative requirements and its required elements) and a policy type. Read the WHOLE record carefully, every requirement and every required element, and do not judge it by its title: a general regulation can set a duty that a policy of this type must state even when the topic is never named, and a title that sounds relevant may say nothing about it.
 
 Write up to 10 duties. Each duty is ONE thing a policy of this type must tell staff: one action, responsibility or fact. Write in plain words. For each give:
 - "text": what the policy must say (for example "Staff must report an unwitnessed fall to the nurse in charge straight away")
@@ -84,7 +84,7 @@ export async function draftDuties(input: { regulationKey: string; policyType: st
   const user = [
     `REGULATION: ${reg.official_name} (${reg.authority_basis === 'advisory' ? 'advisory good practice' : 'statutory'})`,
     `POLICY TYPE: ${policyTypeLabel(input.policyType)}`,
-    '', 'AUTHORITATIVE REQUIREMENTS AND REQUIRED ELEMENTS:', requirements.slice(0, 12_000),
+    '', 'AUTHORITATIVE REQUIREMENTS AND REQUIRED ELEMENTS:', requirements.slice(0, 30_000),
   ].join('\n')
   let j: any
   try {
@@ -108,6 +108,9 @@ export async function draftDuties(input: { regulationKey: string; policyType: st
     created.push(row)
   }
   if (!Array.isArray(j?.duties)) return { created: [], skippedDuplicates: 0, error: 'The drafter did not return a usable answer. Please try again.' }
+  // Remember that this regulation has been read, in full, for this policy type, even when it gave no duties.
+  await q(`insert into public.policy_duty_reads (policy_type, regulation_key, duties_made) values ($1, $2, $3)
+           on conflict (policy_type, regulation_key) do update set read_at = now(), duties_made = excluded.duties_made`, input.policyType, input.regulationKey, created.length).catch(() => {})
   return { created, skippedDuplicates: skipped }   // none is a valid answer: this regulation says nothing a policy of this type must state
 }
 

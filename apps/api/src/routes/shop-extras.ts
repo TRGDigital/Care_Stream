@@ -14,6 +14,7 @@ import { saveBasket, optOutByToken, listRecoveryBaskets } from '../services/shop
 import { captureSignup, checkEmail, loadChecklist } from '../services/shop/email-capture'
 import { checklistPdf } from '../services/shop/checklist-pdf'
 import { reviewRequestByToken, submitReview } from '../services/shop/review-requests'
+import { unsubscribeInvite } from '../services/reviews/sequence'
 
 // Shop extras that sit around the checkouts:
 //   POST /public/shop/share-basket   email a basket to a manager for sign-off, with a link back
@@ -270,7 +271,7 @@ shopExtrasRouter.get('/review', reviewLimiter, async (req: Request, res: Respons
   try {
     const r = await reviewRequestByToken(String(req.query.t ?? ''))
     if (!r) { res.status(404).json({ error: 'This review link is not valid.' }); return }
-    res.json({ data: { product_name: r.productName, product_slug: r.productSlug, name: r.name, org: r.org, done: r.done, preview: !!r.preview } })
+    res.json({ data: { product_name: r.productName, product_slug: r.productSlug, name: r.name, org: r.org, done: r.done, preview: !!r.preview, unsubscribed: !!r.unsubscribed } })
   } catch (e: any) {
     res.status(500).json({ error: e?.message ?? 'failed' })
   }
@@ -282,12 +283,26 @@ shopExtrasRouter.post('/review', reviewLimiter, async (req: Request, res: Respon
     const rating = Math.round(Number(req.body?.rating))
     const body = clean(req.body?.body, 2000)
     if (!(rating >= 1 && rating <= 5)) { res.status(400).json({ error: 'Please choose a star rating.' }); return }
-    if (body.length < 3) { res.status(400).json({ error: 'Please write a few words about the course.' }); return }
+    if (body.length < 3) { res.status(400).json({ error: 'Please write a few words.' }); return }
     const out = await submitReview(String(req.body?.t ?? ''), {
       rating, body, displayName: clean(req.body?.display_name, 80), setting: clean(req.body?.setting, 80), consent: req.body?.consent === true,
     })
     if (out === 'unknown') { res.status(404).json({ error: 'This review link is not valid.' }); return }
     res.json({ data: { saved: out === 'ok', preview: out === 'preview' } })
+  } catch (e: any) {
+    res.status(500).json({ error: e?.message ?? 'failed' })
+  }
+})
+
+// "Stop these review emails" from the sequence. The form page shows a button; only the POST changes anything,
+// so an email scanner opening the link cannot unsubscribe anyone.
+shopExtrasRouter.post('/review/unsubscribe', reviewLimiter, async (req: Request, res: Response) => {
+  try {
+    const t = String(req.body?.t ?? '')
+    if (t === 'preview') { res.json({ data: { ok: true, preview: true } }); return }
+    const out = await unsubscribeInvite(t)
+    if (out === 'unknown') { res.status(404).json({ error: 'This link is not valid.' }); return }
+    res.json({ data: { ok: true } })
   } catch (e: any) {
     res.status(500).json({ error: e?.message ?? 'failed' })
   }

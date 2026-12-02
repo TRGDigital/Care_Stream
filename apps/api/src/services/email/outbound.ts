@@ -2276,6 +2276,38 @@ export async function sendReviewRequestEmail(opts: {
   await sgMail.send({ to: opts.to, from, replyTo: PURCHASE_NOTIFY_TO(), subject: `${opts.subjectPrefix ?? ''}How is ${opts.productName} going for your team?`.slice(0, 150), html })
 }
 
+/** The review sequence emails (services/reviews/sequence.ts): three short asks, each with star links and an unsubscribe link. */
+export async function sendReviewSequenceEmail(opts: {
+  to: string; name: string; step: 1 | 2 | 3; link: string; unsub: string; subjectPrefix?: string
+}): Promise<void> {
+  ensureInitialised()
+  if (!process.env.SENDGRID_API_KEY) throw new Error('Email is not configured')
+  const from = process.env.SENDGRID_FROM_ADDRESS ?? process.env.SENDGRID_FROM_EMAIL ?? `noreply@${INBOUND_DOMAIN}`
+  const esc = (s: any) => String(s ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] as string))
+  const first = (opts.name || '').trim().split(/\s+/)[0] || ''
+  const hi = first ? `${esc(first)}, ` : ''
+  const star = (n: number) => `<a href="${esc(`${opts.link}&stars=${n}`)}" style="text-decoration:none;color:#F2A33A;font-size:30px;line-height:1;padding:0 2px">&#9733;</a>`
+  const copy = {
+    1: { subject: `${first ? `${first}, how` : 'How'} is CareStream working for you?`, head: `${hi}how is CareStream working for you?`,
+         text: 'Thank you for choosing CareStream. We would love to know how it is going. It takes under a minute, and your words help other care providers decide if we are right for them.' },
+    2: { subject: 'A quick favour: could you review CareStream?', head: `${hi}could you spare a minute?`,
+         text: 'We asked last week how CareStream is working for you. If you have a minute, a short review (even two lines) means a great deal to a small team, and it helps other care managers find us.' },
+    3: { subject: 'Last note from us about a review', head: `${hi}one last note from us`,
+         text: 'This is the last time we will ask. If CareStream has helped, a short honest review would be wonderful. If it has not, we would just as much like to know, so we can put it right.' },
+  }[opts.step]
+  const html = emailWrapper(`
+    <p style="color:${NEUTRAL_DARK};font-size:18px;font-weight:700;margin:0 0 8px">${copy.head}</p>
+    <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 16px">${copy.text}</p>
+    <p style="color:#374151;font-size:14px;font-weight:600;margin:0 0 6px">How would you rate CareStream?</p>
+    <p style="margin:0 0 18px">${[1, 2, 3, 4, 5].map(star).join('')}</p>
+    <p style="margin:0 0 20px"><a href="${esc(opts.link)}" style="display:inline-block;background:#F28C38;color:#1F1530;font-weight:700;text-decoration:none;padding:13px 24px;border-radius:10px">Leave a short review</a></p>
+    <p style="color:#374151;font-size:13px;line-height:1.6;margin:0 0 16px">Something not right? Just reply to this email and a real person will sort it out. CareStream is built by people who have worked in care homes.</p>
+    ${emailFooter()}
+    <p style="color:#9ca3af;font-size:11px;line-height:1.5;margin:12px 0 0">You are receiving this because you have a CareStream account. <a href="${esc(opts.unsub)}" style="color:#9ca3af">Stop these review emails</a>.</p>
+  `)
+  await sgMail.send({ to: opts.to, from, replyTo: PURCHASE_NOTIFY_TO(), subject: `${opts.subjectPrefix ?? ''}${copy.subject}`.slice(0, 150), html })
+}
+
 // ─── Daily Google Ads search term review ────────────────────────────────────────
 export type DigestTerm = { term: string; why: string; groups: string[]; clicks: number; impressions: number; cost_pence: number; conversions: number }
 export type SearchTermsDigest = {

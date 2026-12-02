@@ -75,6 +75,7 @@ import { policyCheckPublicRouter } from './routes/policy-check-public'
 import { policyCheckRouter } from './routes/policy-check'
 import { policyCheckAdminRouter } from './routes/policy-check-admin'
 import { exitPopupPublicRouter, exitPopupAdminRouter } from './routes/exit-popup'
+import { reviewsAdminRouter, reviewsPublicRouter } from './routes/reviews'
 import { publicWebsiteChatRouter, websiteChatAdminRouter } from './routes/website-chat'
 import { onboardingPublicRouter } from './routes/onboarding-public'
 import { lpPublicRouter } from './routes/lp-public'
@@ -172,6 +173,7 @@ app.use('/auth', authRouter)
 app.use('/admin/onboarding-templates', onboardingTemplatesRouter)
 app.use('/admin/user-cases', userCasesAdminRouter)
 app.use('/admin/scenarios', scenariosAdminRouter)
+app.use('/admin/reviews', reviewsAdminRouter)   // owner only: review sequence numbers and approval
 app.use('/admin/exit-popup', exitPopupAdminRouter)   // owner only: how the Well-led exit popup performs
 app.use('/admin/home-policy-test', policyCheckAdminRouter)   // owner only: how the home page policy check is used
 app.use('/admin/policy-testing', policyTestingAdminRouter)   // owner only: scenarios, the judging map and results
@@ -264,6 +266,7 @@ app.use('/public/image-alts', publicImageAltsRouter)
 // Must be mounted BEFORE requireAuth.
 app.use('/public/marketing', marketingPublicRouter)
 app.use('/public/policy-check', policyCheckPublicRouter)
+app.use('/public/reviews', reviewsPublicRouter)   // approved reviews for the site
 app.use('/public/exit-popup', exitPopupPublicRouter)
 // The website AI chat widget (answers from the public site only).
 app.use('/public/chat', publicWebsiteChatRouter)

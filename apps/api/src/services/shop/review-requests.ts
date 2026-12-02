@@ -2,6 +2,7 @@ import { prisma } from '../../db/client'
 import { sendReviewRequestEmail } from '../email/outbound'
 import { reportReview } from '../analytics/funnel-insights'
 import { siteUrl } from '../../lib/urls'
+import { inviteByToken, submitInviteReview } from '../reviews/sequence'
 
 // Review requests. Seven days after a training order (time to start the course, not long enough
 // to forget it), the buyer gets ONE email asking how it went, linking to /review?t=<token>. What
@@ -72,7 +73,7 @@ export async function sendReviewRequestPreview(to: string): Promise<Record<strin
   return { sent: to }
 }
 
-export type ReviewRequest = { productName: string; productSlug: string; name: string; org: string; done: boolean; preview?: boolean }
+export type ReviewRequest = { productName: string; productSlug: string; name: string; org: string; done: boolean; preview?: boolean; unsubscribed?: boolean }
 
 export async function reviewRequestByToken(token: string): Promise<ReviewRequest | null> {
   if (token === 'preview') return { productName: 'Care Certificate', productSlug: 'care-certificate', name: 'Sam Taylor', org: 'Oakhaven Care Home', done: false, preview: true }
@@ -80,7 +81,8 @@ export async function reviewRequestByToken(token: string): Promise<ReviewRequest
   const rows = await (prisma as any).$queryRawUnsafe(
     `select product_name, product_slug, name, org, submitted_at from public.shop_review_requests where token = $1`, token) as any[]
   const r = rows[0]
-  return r ? { productName: r.product_name, productSlug: r.product_slug, name: r.name ?? '', org: r.org ?? '', done: !!r.submitted_at } : null
+  if (r) return { productName: r.product_name, productSlug: r.product_slug, name: r.name ?? '', org: r.org ?? '', done: !!r.submitted_at }
+  return inviteByToken(token)   // not a training order: the account review sequence
 }
 
 /** Saves a buyer's review to Funnel Insights. One per order: a second submission replaces the
@@ -98,7 +100,7 @@ export async function submitReview(token: string, r: {
      returning id, funnel, product_slug, product_name`,
     token, r.rating, r.body, r.displayName, r.setting, r.consent) as any[]
   const q = rows[0]
-  if (!q) return 'unknown'
+  if (!q) return submitInviteReview(token, r)   // not a training order: the account review sequence
   const reported = await reportReview({
     ref: String(q.id), funnel: q.funnel as Funnel, product: q.product_slug, productTitle: q.product_name,
     rating: r.rating, body: r.body, displayName: r.displayName, setting: r.setting, consent: r.consent,

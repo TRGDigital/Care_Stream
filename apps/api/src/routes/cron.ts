@@ -36,6 +36,7 @@ import { collectPageMetrics } from '../services/page-metrics/collector'
 import { runReminders } from '../services/ads/reminders'
 import { runBasketRecovery, sendBasketRecoveryPreview } from '../services/shop/basket-recovery'
 import { runReviewRequests, sendReviewRequestPreview } from '../services/shop/review-requests'
+import { runReviewSequence, sendReviewSequencePreview } from '../services/reviews/sequence'
 import { sendCapturePreview } from '../services/shop/email-capture'
 import { dispatchDue } from '../services/onboarding/dispatch'
 import { seedOnboardingEmails } from '../services/onboarding/seed'
@@ -353,6 +354,14 @@ cronRouter.get('/review-requests', (req, res) =>
 
 cronRouter.get('/review-requests-preview', (req, res) =>
   job('review-requests-preview', req, res, () => sendReviewRequestPreview(process.env.PURCHASE_NOTIFY_EMAIL ?? 'lenny@trgdigital.co.uk')))
+
+// Review sequence for account holders (services/reviews/sequence.ts): up to three asks, stops on a review or unsubscribe.
+// Sends only with REVIEW_SEQUENCE_LIVE=1; ?step=1|2|3 picks which preview goes to the platform owner.
+cronRouter.get('/review-sequence', (req, res) =>
+  job('review-sequence', req, res, () => runReviewSequence()))
+
+cronRouter.get('/review-sequence-preview', (req, res) =>
+  job('review-sequence-preview', req, res, () => sendReviewSequencePreview(process.env.PURCHASE_NOTIFY_EMAIL ?? 'lenny@trgdigital.co.uk', (Math.min(3, Math.max(1, Number(req.query.step) || 1))) as 1 | 2 | 3)))
 
 // Daily, last: email the platform owner what ran, what it captured, and — the point of the
 // whole thing — what was due and did not run at all.

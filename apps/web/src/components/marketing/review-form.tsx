@@ -35,6 +35,8 @@ export function ReviewForm() {
   const [consent, setConsent] = useState(false)
   const [state, setState] = useState<'form' | 'sending' | 'done'>('form')
   const [preview, setPreview] = useState(false)
+  const unsubMode = params.get('unsub') === '1'
+  const [unsub, setUnsub] = useState<'ask' | 'busy' | 'done'>('ask')
 
   useEffect(() => {
     if (!token) { setError('This review link is not complete. Please use the link in your email.'); return }
@@ -53,6 +55,16 @@ export function ReviewForm() {
       })
       .catch(e => setError(e?.message ?? 'This review link is not valid.'))
   }, [token])
+
+  // "Stop these review emails": the page only asks; the button does it (a mail scanner opening the link changes nothing).
+  const stopEmails = async () => {
+    setUnsub('busy'); setError('')
+    try {
+      const r = await fetch(`${API_URL}/public/shop/review/unsubscribe`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: token }) })
+      if (!r.ok) throw new Error('We could not do that. Please try again, or email hello@carestreamai.com.')
+      setUnsub('done')
+    } catch (e: any) { setError(e?.message ?? 'We could not do that.'); setUnsub('ask') }
+  }
 
   const send = async () => {
     setState('sending'); setError('')
@@ -80,7 +92,16 @@ export function ReviewForm() {
         {!req && !error && <p className="rvf-muted">Loading…</p>}
         {!req && error && <p className="rvf-err">{error} If you need help, email <a href="mailto:hello@carestreamai.com">hello@carestreamai.com</a>.</p>}
 
-        {req && state === 'done' && (
+        {req && unsubMode && (
+          <>
+            <h1>{unsub === 'done' ? 'You are unsubscribed' : 'Stop these review emails?'}</h1>
+            <p className="rvf-muted">{unsub === 'done' ? 'We will not ask for a review again. You can still use CareStream as normal.' : 'You will not get any more emails asking for a review. You can still use CareStream as normal.'}</p>
+            {error && <p className="rvf-err">{error}</p>}
+            {unsub !== 'done' && <button type="button" className="sq-send" disabled={unsub === 'busy'} onClick={stopEmails}>{unsub === 'busy' ? 'Stopping…' : 'Yes, stop the emails'}</button>}
+          </>
+        )}
+
+        {req && !unsubMode && state === 'done' && (
           <>
             <h1>Thank you{req.name ? `, ${req.name.split(/\s+/)[0]}` : ''}</h1>
             <p>Your review helps other care managers choose the right training.{preview ? ' (Preview: nothing was saved.)' : ''}</p>
@@ -89,7 +110,7 @@ export function ReviewForm() {
           </>
         )}
 
-        {req && state !== 'done' && (
+        {req && !unsubMode && state !== 'done' && (
           <>
             <h1>How is {req.product_name} going?</h1>
             <p className="rvf-muted">{req.done ? 'You have already left a review. Sending this again replaces it.' : 'Under a minute. Your answers help other care managers choose.'}</p>

@@ -9,6 +9,7 @@ import { downloadExtractedText } from '../services/storage/s3'
 import { isPolicyDocument } from '../lib/document-kind'
 import { analyseClarity, clarityStatus, loadProtectedTexts, overlapsProtected } from '../services/policy-testing/clarity'
 import { loadHealth, HEALTH_WEIGHTS } from '../services/policy-testing/health'
+import { listDuties, draftDuties, runDutyTest } from '../services/policy-testing/duties'
 import type { Dim } from '../services/policy-testing/health'
 import {
   POLICY_TYPES, policyTypeLabel, policyMatchesType, runStressTest, draftScenarios,
@@ -152,6 +153,78 @@ policyTestingAdminRouter.get('/results', async (_req: Request, res: Response) =>
       points: r.points, summary: r.summary, prompt_hash: r.prompt_hash,
     })) })
   } catch (e: any) { err(res, 'RESULTS_FAILED', e?.message ?? 'Could not load results.', 500) }
+})
+
+// ── Duties (the redesign): one approved list per policy type, and a test of one policy against it ──
+
+const TEST_ACCOUNT = 'CS-1001'   // the owner's sandbox account: policies are tested here until the redesign is approved for homes
+
+policyTestingAdminRouter.get('/duties', async (_req: Request, res: Response) => {
+  try {
+    const [duties, regs] = await Promise.all([
+      listDuties(),
+      (prisma as any).externalRegulation.findMany({ where: { is_active: true }, select: { reference_key: true, official_name: true, authority_basis: true, required_elements: true, authoritative_requirements: true }, orderBy: { official_name: 'asc' } }),
+    ])
+    ok(res, {
+      types: POLICY_TYPES.map(t => ({ key: t.key, label: t.label, group: t.group })),
+      duties,
+      regulations: (regs as any[]).map(r => ({ reference_key: r.reference_key, official_name: r.official_name, authority_basis: r.authority_basis, has_requirements: String(r.authoritative_requirements ?? '').trim().length + (r.required_elements ?? []).join('').length >= 40 })),
+    })
+  } catch (e: any) { err(res, 'DUTIES_FAILED', 'Could not load the duties. Has the policy_duties table been created?', 500) }
+})
+
+policyTestingAdminRouter.post('/duties/draft', async (req: Request, res: Response) => {
+  const regulationKey = String(req.body?.regulation_key ?? ''), policyType = String(req.body?.policy_type ?? '')
+  if (!regulationKey || !POLICY_TYPES.some(t => t.key === policyType)) { err(res, 'VALIDATION_ERROR', 'Choose a regulation and a policy type.', 400); return }
+  const r = await draftDuties({ regulationKey, policyType })
+  if (r.error) { err(res, 'DRAFT_FAILED', r.error, 422); return }
+  ok(res, { created: r.created, skipped_duplicates: r.skippedDuplicates })
+})
+
+policyTestingAdminRouter.patch('/duties/:id', async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id)
+    if (!/^[0-9a-f-]{36}$/.test(id)) { err(res, 'VALIDATION_ERROR', 'Not a duty id.', 400); return }
+    const status = req.body?.status, text = req.body?.text === undefined ? null : String(req.body.text).replace(/[<>]/g, '').trim().slice(0, 400)
+    if (status !== undefined && !['draft', 'approved'].includes(status)) { err(res, 'VALIDATION_ERROR', 'status must be draft or approved.', 400); return }
+    if (text !== null && text.length < 12) { err(res, 'VALIDATION_ERROR', 'A duty needs at least a short sentence.', 400); return }
+    const rows = await (prisma as any).$queryRawUnsafe(`update public.policy_duties set status = coalesce($2, status), text = coalesce($3, text), updated_at = now() where id = $1::uuid returning id`, id, status ?? null, text)
+    if (!rows.length) { err(res, 'NOT_FOUND', 'Duty not found.', 404); return }
+    ok(res, { id })
+  } catch { err(res, 'ERROR', 'Could not save.', 500) }
+})
+
+policyTestingAdminRouter.delete('/duties/:id', async (req: Request, res: Response) => {
+  try {
+    const id = String(req.params.id)
+    if (!/^[0-9a-f-]{36}$/.test(id)) { err(res, 'VALIDATION_ERROR', 'Not a duty id.', 400); return }
+    await (prisma as any).$executeRawUnsafe(`delete from public.policy_duties where id = $1::uuid`, id)
+    ok(res, { id })
+  } catch { err(res, 'ERROR', 'Could not delete.', 500) }
+})
+
+policyTestingAdminRouter.get('/duties/policies', async (_req: Request, res: Response) => {
+  try {
+    const tenant = await (prisma as any).tenant.findFirst({ where: { account_number: TEST_ACCOUNT }, select: { id: true } })
+    if (!tenant) { ok(res, { account: TEST_ACCOUNT, policies: [] }); return }
+    const rows = await (prisma as any).policy.findMany({ where: { tenant_id: tenant.id, status: 'active' }, select: { id: true, name: true, policy_type: true }, orderBy: { name: 'asc' } })
+    ok(res, { account: TEST_ACCOUNT, policies: (rows as any[]).filter(r => isPolicyDocument(r.name ?? '')).map(r => ({ id: r.id, name: r.name, policy_type: r.policy_type ?? '', suggested_types: POLICY_TYPES.filter(t => policyMatchesType(r, t.key)).map(t => t.key) })) })
+  } catch { err(res, 'ERROR', 'Could not load the policies.', 500) }
+})
+
+/** Test one of the sandbox account's policies against the approved duties of a type. Nothing is saved: this is for checking the judge and the duties before homes ever see them. */
+policyTestingAdminRouter.post('/duties/test', async (req: Request, res: Response) => {
+  try {
+    const policyId = String(req.body?.policy_id ?? ''), policyType = String(req.body?.policy_type ?? '')
+    const tenant = await (prisma as any).tenant.findFirst({ where: { account_number: TEST_ACCOUNT }, select: { id: true } })
+    const policy = tenant ? await (prisma as any).policy.findFirst({ where: { id: policyId, tenant_id: tenant.id, status: 'active' }, select: { id: true, name: true } }) : null
+    if (!policy || !POLICY_TYPES.some(t => t.key === policyType)) { err(res, 'NOT_FOUND', 'That policy or policy type was not found.', 404); return }
+    const text = await downloadExtractedText(tenant.id, policy.id).catch(() => null)
+    if (!text || text.trim().length < 200) { err(res, 'NO_TEXT', 'The text of this policy could not be read (the stored text is missing or very short), so it cannot be tested.', 422); return }
+    const r = await runDutyTest({ tenantId: tenant.id, policyId: policy.id, policyName: policy.name, policyText: text, policyType })
+    if ('error' in r) { err(res, 'TEST_FAILED', r.error, 422); return }
+    ok(res, { report: r, policy_name: policy.name })
+  } catch (e: any) { console.error('[policy-duties] test failed:', e?.message ?? e); err(res, 'TEST_FAILED', 'The test could not be completed this time. Please try again.', 500) }
 })
 
 // ── An account's page (pilot) ────────────────────────────────────────────────

@@ -298,7 +298,7 @@ async function judgePrompt(scenario: Scenario): Promise<string> {
 }
 
 /** Which OTHER policies in the library say the points this policy does not. Candidates come from a search of the whole library for each point; each candidate is then read in full, the same way. */
-export async function findElsewhere(input: { tenantId: string; primaryPolicyId: string; sys: string; scenario: Scenario; points: ExpectedPoint[] }): Promise<{ checked: boolean; byPoint: Map<string, ElsewhereHit[]> }> {
+export async function findElsewhere(input: { tenantId: string; primaryPolicyId: string; sys: string; scenario: Scenario; points: ExpectedPoint[]; readOther?: (policyName: string, text: string) => Promise<Array<{ id: string; verdict: string; quote: string; quote_checked: boolean }> | null> }): Promise<{ checked: boolean; byPoint: Map<string, ElsewhereHit[]> }> {
   const byPoint = new Map<string, ElsewhereHit[]>()
   if (!input.points.length) return { checked: true, byPoint }
   try {
@@ -319,9 +319,9 @@ export async function findElsewhere(input: { tenantId: string; primaryPolicyId: 
     await mapLimit(candidates, 3, async (pid: string) => {
       const text = await downloadExtractedText(input.tenantId, pid).catch(() => null)
       if (!text || text.trim().length < 200) return
-      const r = await readPolicy(input.sys, nameById.get(pid)!, text, input.scenario, input.points, true)
-      if (!r) { failures++; return }
-      for (const pt of r.points) {
+      const read = input.readOther ? await input.readOther(nameById.get(pid)!, text) : (await readPolicy(input.sys, nameById.get(pid)!, text, input.scenario, input.points, true))?.points ?? null
+      if (!read) { failures++; return }
+      for (const pt of read) {
         if (pt.verdict === 'missing' || !pt.quote_checked || !pt.quote) continue
         const list = byPoint.get(pt.id) ?? []
         list.push({ policy_id: pid, policy_name: nameById.get(pid)!, verdict: pt.verdict as 'covered' | 'partly', quote: pt.quote })

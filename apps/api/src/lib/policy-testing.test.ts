@@ -121,10 +121,18 @@ test('REGULATIONS: each point rests on a regulation record and the required elem
   assert.equal(bestElement('Completely unrelated wording about gardens', els), '')
   const read = (f: string) => fs.readFileSync(path.resolve(__dirname, f), 'utf8')
   const page = read('../../../web/src/app/(platform)/platform/policy-testing/page.tsx'), regs = read('../../../web/src/app/(platform)/platform/regulations/page.tsx'), svc = read('../services/policy-testing/stress.ts')
-  assert.match(page, /\/platform\/regulations\?key=\$\{encodeURIComponent\(r\.reference_key\)\}/)   // the map links to the regulation record, not a web address
-  assert.doesNotMatch(page, /Source <ExternalLink/)
-  assert.match(page, /Required element it comes from/)
+  assert.match(page, /Source wording: \{d\.source_text\}/)   // the redesigned page shows the regulation wording every duty rests on
   assert.match(regs, /get\('key'\)/); assert.match(regs, /id=\{`reg-\$\{reg\.reference_key\}`\}/)
   assert.match(svc, /regulation_key: input\.regulationKey/)
   assert.match(DEFAULT_SCENARIO_DRAFTER_PROMPT, /"from"/)
+})
+
+test('DUTIES: every duty rests on the record, the judge has a fourth verdict that is not a gap, and the drafter never repeats itself', () => {
+  const duties = fs.readFileSync(path.resolve(__dirname, '../services/policy-testing/duties.ts'), 'utf8')
+  assert.match(duties, /"elsewhere"/)                        // belongs in a procedure or another document
+  assert.match(duties, /notHere = read\.filter\(r => r\.verdict === 'missing' \|\| r\.verdict === 'partly'\)/)   // "elsewhere" is never a gap
+  assert.match(duties, /"from": the wording of the requirement/)
+  assert.match(duties, /if \(!source\) continue/)            // a duty with no wording in the record is dropped
+  assert.match(duties, /similar\(e\.text, text\) >= 0\.6/)    // a duty that repeats one already listed is skipped
+  assert.match(duties, /Read the whole policy text before you decide/)
 })

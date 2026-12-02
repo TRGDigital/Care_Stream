@@ -1,40 +1,43 @@
 'use client'
 
-// Policy testing (pilot, CS-1001 first). The owner's view of the whole chain:
-//   legislation and guidance  ->  scenario and its expected points  ->  the judge prompt  ->  a policy  ->  the outcome
-// Scenarios are drafted from the regulations and only reach a home once the owner approves them.
+// Policy testing (redesigned, CS-1001 first). A policy is tested against the DUTIES a policy of its type must state:
+//   regulation wording  ->  duties you approve (one list per policy type)  ->  the policy, read once  ->  a report
+// Every duty is tied to the exact wording of a regulation record. Nothing reaches a home until you approve it.
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
 import { usePlatformAuth } from '@/hooks/use-platform-auth'
 import { PlatformShell } from '@/components/platform-shell'
-import { Loader2, FlaskConical, Plus, Trash2, ExternalLink, ArrowRight, Check } from 'lucide-react'
+import { Loader2, FlaskConical, Check, Trash2, Sparkles, Play, EyeOff } from 'lucide-react'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
-type Point = { id?: string; text: string; source_label: string; source_url: string; regulation_key?: string; source_text?: string }
-type Scenario = {
-  id: string; title: string; description: string; policy_types: string[]; settings: string[]; regulation_keys: string[]; expected_points: Point[]
-  extra_instructions: string; status: 'draft' | 'approved'; version: number; problems: string[]
-  regulations: Array<{ reference_key: string; official_name: string; authority_basis: string; summary: string; required_elements: string[]; source_urls: string[] }>; runs: number; avg_gaps: number | null
+type Duty = { id: string; policy_type: string; regulation_key: string; text: string; source_label: string; source_url: string; source_text: string; status: 'draft' | 'approved' }
+type Type = { key: string; label: string; group: string }
+type Reg = { reference_key: string; official_name: string; authority_basis: string; has_requirements: boolean }
+type Overview = { types: Type[]; duties: Duty[]; regulations: Reg[] }
+type PolicyRow = { id: string; name: string; policy_type: string; suggested_types: string[] }
+type Res = { id: string; text: string; verdict: 'covered' | 'partly' | 'missing' | 'elsewhere'; quote: string; note: string; suggested_wording: string; source_label: string; source_url: string; source_text: string; elsewhere?: Array<{ policy_name: string; verdict: string; quote: string }> }
+type Report = { policy_type: string; total: number; covered: number; partly: number; missing: number; elsewhere: number; closed_elsewhere: number; gaps: number; text_chars: number; text_start: string; prompt_hash: string; results: Res[] }
+
+const VERDICT: Record<string, { label: string; cls: string }> = {
+  covered: { label: 'Covered', cls: 'bg-green-50 text-green-700' }, partly: { label: 'Partly', cls: 'bg-amber-50 text-amber-800' },
+  missing: { label: 'Missing', cls: 'bg-red-50 text-red-700' }, elsewhere: { label: 'Belongs elsewhere', cls: 'bg-gray-100 text-neutral-mid' },
 }
-type Reg = { reference_key: string; official_name: string; authority_basis: string; required_count: number; has_requirements: boolean; scenario_count: number; source_urls: string[]; required_elements: string[] }
-type Overview = { types: Array<{ key: string; label: string; group: string }>; prompts: Array<{ usage: string; label: string }>; judge_usage: string; drafter_usage: string; regulations: Reg[]; scenarios: Scenario[] }
-type Result = { id: string; created_at: string; account_number: string; tenant_name: string; policy_name: string; scenario_title: string; scenario_version: number; gaps: number; summary: string; prompt_hash: string; points: Array<{ id: string; text: string; verdict: string; quote: string; note: string }> }
-
-const groupTypes = (types: Array<{ key: string; label: string; group: string }>) => types.reduce<Record<string, Array<{ key: string; label: string; group: string }>>>((m, t) => { (m[t.group] ??= []).push(t); return m }, {})
-
-const VERDICT: Record<string, string> = { covered: 'bg-green-50 text-green-700', partly: 'bg-amber-50 text-amber-800', missing: 'bg-red-50 text-red-700' }
+const FOCUS = ['falls', 'safeguarding', 'medication']
 
 export default function PolicyTestingPage() {
   const token = usePlatformAuth()
+  const [view, setView] = useState<'duties' | 'test'>('duties')
   const [data, setData] = useState<Overview | null>(null)
-  const [view, setView] = useState<'library' | 'map' | 'results'>('library')
+  const [type, setType] = useState('falls')
+  const [reg, setReg] = useState('')
+  const [regQuery, setRegQuery] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
-  const [editing, setEditing] = useState<Scenario | null>(null)
-  const [results, setResults] = useState<Result[] | null>(null)
-  const [draftReg, setDraftReg] = useState(''), [draftType, setDraftType] = useState('falls'), [regQuery, setRegQuery] = useState('')
+  const [policies, setPolicies] = useState<PolicyRow[] | null>(null)
+  const [policyId, setPolicyId] = useState('')
+  const [report, setReport] = useState<{ r: Report; name: string } | null>(null)
+  const [edit, setEdit] = useState<{ id: string; text: string } | null>(null)
 
   const call = useCallback(async (path: string, init: RequestInit = {}) => {
     const r = await fetch(`${API_URL}/admin/policy-testing${path}`, { ...init, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(init.headers ?? {}) } })
@@ -42,235 +45,156 @@ export default function PolicyTestingPage() {
     if (!r.ok) throw new Error(j?.error?.message ?? 'Something went wrong.')
     return j.data
   }, [token])
-
-  const load = useCallback(async () => {
-    if (!token) return
-    try { setData(await call('/overview')) } catch (e: any) { setMsg(e.message) }
-  }, [token, call])
+  const load = useCallback(async () => { if (!token) return; try { setData(await call('/duties')) } catch (e: any) { setMsg(e.message) } }, [token, call])
   useEffect(() => { void load() }, [load])
-  useEffect(() => { if (view === 'results' && token && !results) call('/results').then(d => setResults(d.results)).catch(e => setMsg(e.message)) }, [view, token, results, call])
+  useEffect(() => { if (view === 'test' && token && !policies) call('/duties/policies').then(d => setPolicies(d.policies)).catch(e => setMsg(e.message)) }, [view, token, policies, call])
 
-  const regName = useMemo(() => new Map((data?.regulations ?? []).map(r => [r.reference_key, r])), [data])
-  const filteredRegs = useMemo(() => (data?.regulations ?? []).filter(r => !regQuery || r.official_name.toLowerCase().includes(regQuery.toLowerCase())).slice(0, 80), [data, regQuery])
-
-  async function run(label: string, fn: () => Promise<any>, done: string) {
+  async function run(label: string, fn: () => Promise<string | void>) {
     setBusy(label); setMsg('')
-    try { await fn(); setMsg(done); await load() } catch (e: any) { setMsg(e.message) } finally { setBusy('') }
+    try { const m = await fn(); if (m) setMsg(m); await load() } catch (e: any) { setMsg(e.message) } finally { setBusy('') }
   }
-  const draft = () => run('draft', async () => { await call('/draft', { method: 'POST', body: JSON.stringify({ regulation_key: draftReg, policy_type: draftType, count: 2 }) }) }, 'Drafted. The new scenarios are below as drafts. Check every point and its source before approving.')
-  const saveEditing = () => editing && run('save', async () => { await call(`/scenarios/${editing.id}`, { method: 'PUT', body: JSON.stringify(editing) }); setEditing(null) }, 'Saved.')
-  const setStatus = (s: Scenario, status: 'approved' | 'draft') => run('status' + s.id, () => call(`/scenarios/${s.id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }), status === 'approved' ? 'Approved. Accounts in the pilot can now test their policies against it.' : 'Moved back to draft.')
-  const remove = (s: Scenario) => { if (window.confirm('Delete this draft scenario?')) void run('del' + s.id, () => call(`/scenarios/${s.id}`, { method: 'DELETE' }), 'Deleted.') }
-  const addBlank = () => run('new', () => call('/scenarios', { method: 'POST', body: JSON.stringify({ title: 'New scenario', policy_types: [draftType] }) }), 'Added a blank draft.')
+
+  const types = useMemo(() => {
+    const t = data?.types ?? []
+    return [...t.filter(x => FOCUS.includes(x.key)).sort((a, b) => FOCUS.indexOf(a.key) - FOCUS.indexOf(b.key)), ...t.filter(x => !FOCUS.includes(x.key))]
+  }, [data])
+  const duties = (data?.duties ?? []).filter(d => d.policy_type === type)
+  const approved = duties.filter(d => d.status === 'approved').length
+  const regs = useMemo(() => (data?.regulations ?? []).filter(r => !regQuery || r.official_name.toLowerCase().includes(regQuery.toLowerCase())).slice(0, 60), [data, regQuery])
+  const byReg = useMemo(() => duties.reduce<Record<string, Duty[]>>((m, d) => { (m[d.source_label || d.regulation_key] ??= []).push(d); return m }, {}), [duties])
+  const count = (k: string) => (data?.duties ?? []).filter(d => d.policy_type === k && d.status === 'approved').length
+
+  const test = (pid: string, pt: string) => run('test', async () => {
+    setReport(null)
+    const d = await call('/duties/test', { method: 'POST', body: JSON.stringify({ policy_id: pid, policy_type: pt }) })
+    setReport({ r: d.report, name: d.policy_name })
+  })
 
   return (
     <PlatformShell>
-      <div className="space-y-5">
+      <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-neutral-dark"><FlaskConical size={22} className="text-purple-600" /> Policy testing</h1>
-          <p className="mt-1 max-w-3xl text-sm text-neutral-mid">
-            Test a policy against a real situation. Each scenario lists the points a good response must contain, and every point is tied to the regulation or guidance it comes from.
-            The AI only judges whether the policy says each point. Pilot: account CS-1001 only. Nothing reaches an account until you approve it.
-          </p>
-          {msg && <p className="mt-2 max-w-3xl rounded-md bg-neutral-light px-3 py-2 text-xs text-neutral-dark">{msg}</p>}
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-neutral-dark"><FlaskConical size={22} />Policy testing</h1>
+          <p className="mt-1 text-sm text-neutral-mid">A policy is tested against the duties a policy of its type must state. Each duty rests on the exact wording of a regulation, and nothing is used until you approve it. A policy is read once, and a duty that belongs in a procedure is not counted as a gap.</p>
         </div>
-
-        <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs font-medium">
-          {([['library', 'Scenario library'], ['map', 'Judging map'], ['results', 'Results']] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setView(k)} className={`rounded-md px-3 py-1.5 ${view === k ? 'bg-white text-neutral-dark shadow-sm' : 'text-neutral-mid'}`}>{l}</button>
-          ))}
+        <div className="flex gap-2">
+          {(['duties', 'test'] as const).map(v => <button key={v} onClick={() => setView(v)} className={`rounded-full px-4 py-2 text-sm font-semibold ${view === v ? 'bg-teal text-white' : 'border border-gray-200 text-neutral-dark'}`}>{v === 'duties' ? 'Duties' : 'Test a policy'}</button>)}
         </div>
+        {msg && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{msg}</p>}
+        {!data && !msg && <div className="flex justify-center p-12"><Loader2 className="animate-spin text-neutral-mid" /></div>}
 
-        {!data ? <p className="flex items-center gap-2 text-sm text-neutral-mid"><Loader2 size={15} className="animate-spin" /> Loading…</p> : (<>
+        {data && view === 'duties' && (
+          <div className="space-y-5">
+            <section className="rounded-2xl border border-gray-100 bg-white p-5">
+              <label htmlFor="pt-type" className="text-sm font-semibold text-neutral-dark">Policy type</label>
+              <select id="pt-type" value={type} onChange={e => setType(e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 p-2 text-sm">
+                {types.map(t => <option key={t.key} value={t.key}>{t.label} ({count(t.key)} approved)</option>)}
+              </select>
+              <p className="mt-2 text-xs text-neutral-mid">Start with Falls, Safeguarding adults and Medication and medicines. {approved} approved for this type.</p>
+            </section>
 
-        {view === 'library' && (<>
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-neutral-dark">Draft scenarios from a regulation</h2>
-            <p className="mb-3 text-xs text-neutral-mid">The drafter reads the regulation&apos;s authoritative requirements and required elements, and proposes two scenarios. Every point is taken from that record. Drafts only.</p>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[260px] flex-1">
-                <label className="block text-xs font-semibold text-neutral-dark" htmlFor="regq">Regulation</label>
-                <input id="regq" value={regQuery} onChange={e => setRegQuery(e.target.value)} placeholder="Search regulations" className="mb-1 w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm" />
-                <select value={draftReg} onChange={e => setDraftReg(e.target.value)} className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm" size={4}>
-                  {filteredRegs.map(r => <option key={r.reference_key} value={r.reference_key}>{r.official_name} {r.has_requirements ? '' : '(no requirements recorded)'}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-neutral-dark" htmlFor="pt">Policy type</label>
-                <select id="pt" value={draftType} onChange={e => setDraftType(e.target.value)} className="rounded-md border border-gray-200 px-2 py-1.5 text-sm">
-                  {Object.entries(groupTypes(data.types)).map(([g, ts]) => <optgroup key={g} label={g}>{ts.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}</optgroup>)}
-                </select>
-              </div>
-              <button disabled={!draftReg || busy === 'draft'} onClick={draft} className="inline-flex items-center gap-1.5 rounded-md bg-purple-600 px-3 py-2 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-40">
-                {busy === 'draft' ? <Loader2 size={14} className="animate-spin" /> : <FlaskConical size={14} />} Draft scenarios
+            <section className="rounded-2xl border border-gray-100 bg-white p-5">
+              <h2 className="text-lg font-bold text-neutral-dark">Draft duties from a regulation</h2>
+              <p className="mt-1 text-xs text-neutral-mid">The drafter writes 3 to 10 duties from the regulation record only. A duty without wording in the record is dropped, and one that repeats a duty already on the list is skipped.</p>
+              <input value={regQuery} onChange={e => setRegQuery(e.target.value)} placeholder="Search regulations" aria-label="Search regulations" className="mt-3 w-full rounded-xl border border-gray-200 p-2 text-sm" />
+              <select value={reg} onChange={e => setReg(e.target.value)} aria-label="Regulation" className="mt-2 w-full rounded-xl border border-gray-200 p-2 text-sm">
+                <option value="">Choose a regulation</option>
+                {regs.map(r => <option key={r.reference_key} value={r.reference_key} disabled={!r.has_requirements}>{r.official_name}{r.has_requirements ? '' : ' (no requirements recorded)'}</option>)}
+              </select>
+              <button disabled={!reg || !!busy} onClick={() => run('draft', async () => { const d = await call('/duties/draft', { method: 'POST', body: JSON.stringify({ regulation_key: reg, policy_type: type }) }); return `Drafted ${d.created.length} duties${d.skipped_duplicates ? `, skipped ${d.skipped_duplicates} that repeat existing ones` : ''}. Check each one and its source before approving.` })} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                {busy === 'draft' ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}Draft duties
               </button>
-              <button disabled={busy === 'new'} onClick={addBlank} className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-neutral-dark hover:border-purple-300"><Plus size={14} /> Add one by hand</button>
-            </div>
-          </div>
+            </section>
 
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white divide-y divide-gray-100">
-            {data.scenarios.length === 0 && <p className="px-5 py-6 text-sm text-neutral-mid">No scenarios yet. Draft some from a regulation above.</p>}
-            {data.scenarios.map(s => (
-              <div key={s.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>{s.status}</span>
-                      <p className="text-sm font-semibold text-neutral-dark">{s.title}</p>
-                      <span className="text-xs text-neutral-mid">v{s.version} · {s.expected_points.length} points · {s.policy_types.map(t => data.types.find(x => x.key === t)?.label ?? t).join(', ') || 'no policy type'}</span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-neutral-mid">{s.regulations.map(r => r.official_name).join(' · ') || 'No regulation linked'}{s.runs ? ` · run ${s.runs} times, ${s.avg_gaps?.toFixed(1)} gaps on average` : ''}</p>
-                    {s.status === 'draft' && s.problems.length > 0 && <p className="mt-1 text-xs text-amber-700">To approve: {s.problems.join(' ')}</p>}
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    <button onClick={() => setEditing(editing?.id === s.id ? null : JSON.parse(JSON.stringify(s)))} className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-neutral-dark hover:bg-neutral-light">{editing?.id === s.id ? 'Close' : 'Edit'}</button>
-                    {s.status === 'draft'
-                      ? <button disabled={s.problems.length > 0 || busy === 'status' + s.id} onClick={() => setStatus(s, 'approved')} className="rounded-md bg-purple-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-40">Approve</button>
-                      : <button disabled={busy === 'status' + s.id} onClick={() => setStatus(s, 'draft')} className="rounded-md border border-gray-200 px-2.5 py-1 text-xs font-medium text-neutral-dark hover:bg-neutral-light">Back to draft</button>}
-                    {s.status === 'draft' && <button onClick={() => remove(s)} aria-label="Delete draft" className="rounded-md border border-gray-200 p-1.5 text-neutral-mid hover:text-red-600"><Trash2 size={13} /></button>}
-                  </div>
-                </div>
-
-                {editing?.id === s.id && (
-                  <div className="mt-4 space-y-3 rounded-lg bg-neutral-light/60 p-4 text-sm">
-                    <div><label className="text-xs font-semibold" htmlFor={`t-${s.id}`}>Title</label><input id={`t-${s.id}`} value={editing.title} onChange={e => setEditing({ ...editing, title: e.target.value })} className="w-full rounded-md border border-gray-200 px-2 py-1.5" /></div>
-                    <div><label className="text-xs font-semibold" htmlFor={`d-${s.id}`}>The situation</label><textarea id={`d-${s.id}`} rows={3} value={editing.description} onChange={e => setEditing({ ...editing, description: e.target.value })} className="w-full rounded-md border border-gray-200 px-2 py-1.5" /></div>
-                    <div>
-                      <p className="text-xs font-semibold">Policy types</p>
-                      <div className="mt-1 space-y-1">{Object.entries(groupTypes(data.types)).map(([g, ts]) => (
-                        <details key={g} open={ts.some(t => editing.policy_types.includes(t.key))} className="rounded-md border border-gray-200 bg-white px-2 py-1">
-                          <summary className="cursor-pointer text-xs font-medium text-neutral-dark">{g} <span className="text-neutral-mid">({ts.filter(t => editing.policy_types.includes(t.key)).length} chosen)</span></summary>
-                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 pb-1">{ts.map(t => (
-                            <label key={t.key} className="inline-flex items-center gap-1.5 text-xs"><input type="checkbox" checked={editing.policy_types.includes(t.key)} onChange={e => setEditing({ ...editing, policy_types: e.target.checked ? [...editing.policy_types, t.key] : editing.policy_types.filter(x => x !== t.key) })} />{t.label}</label>
-                          ))}</div>
-                        </details>
-                      ))}</div>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold">Regulations this scenario rests on (from the Regulations list)</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        {editing.regulation_keys.map(k => (
-                          <span key={k} className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-xs text-purple-800">
-                            {regName.get(k)?.official_name ?? k}
-                            <button onClick={() => setEditing({ ...editing, regulation_keys: editing.regulation_keys.filter(x => x !== k) })} aria-label={`Remove ${regName.get(k)?.official_name ?? k}`}><Trash2 size={10} /></button>
-                          </span>
-                        ))}
-                        <select aria-label="Add a regulation" value="" onChange={e => e.target.value && setEditing({ ...editing, regulation_keys: [...new Set([...editing.regulation_keys, e.target.value])] })} className="rounded-md border border-gray-200 px-2 py-1 text-xs">
-                          <option value="">Add a regulation…</option>
-                          {data.regulations.filter(r => !editing.regulation_keys.includes(r.reference_key)).map(r => <option key={r.reference_key} value={r.reference_key}>{r.official_name}</option>)}
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold">Expected points (each rests on a regulation and the required element it comes from)</p>
-                      <div className="mt-1 space-y-2">
-                        {editing.expected_points.map((p, i) => {
-                          const reg = p.regulation_key ? regName.get(p.regulation_key) : undefined
-                          const setPoint = (patch: Partial<Point>) => setEditing({ ...editing, expected_points: editing.expected_points.map((x, j) => j === i ? { ...x, ...patch } : x) })
-                          return (
-                            <div key={i} className="grid gap-2 rounded-md border border-gray-200 bg-white p-2 md:grid-cols-[1.2fr_1fr_1fr_auto]">
-                              <textarea aria-label={`Point ${i + 1}`} rows={3} value={p.text} onChange={e => setPoint({ text: e.target.value })} className="rounded-md border border-gray-200 px-2 py-1 text-xs" />
-                              <div>
-                                <label className="text-[11px] text-neutral-mid" htmlFor={`pr-${s.id}-${i}`}>Regulation</label>
-                                <select id={`pr-${s.id}-${i}`} value={p.regulation_key ?? ''} onChange={e => { const r = regName.get(e.target.value); setPoint({ regulation_key: e.target.value, source_label: r?.official_name ?? '', source_url: r?.source_urls?.[0] ?? '', source_text: '' }) }} className="w-full rounded-md border border-gray-200 px-2 py-1 text-xs">
-                                  <option value="">Choose…</option>
-                                  {[...new Set([...editing.regulation_keys, ...(p.regulation_key ? [p.regulation_key] : [])])].map(k => <option key={k} value={k}>{regName.get(k)?.official_name ?? k}</option>)}
-                                </select>
-                              </div>
-                              <div>
-                                <label className="text-[11px] text-neutral-mid" htmlFor={`pe-${s.id}-${i}`}>Required element it comes from</label>
-                                <select id={`pe-${s.id}-${i}`} value={p.source_text ?? ''} onChange={e => setPoint({ source_text: e.target.value })} className="w-full rounded-md border border-gray-200 px-2 py-1 text-xs">
-                                  <option value="">Not tied to one element</option>
-                                  {(reg?.required_elements ?? []).map(el => <option key={el} value={el}>{el.length > 90 ? el.slice(0, 90) + '…' : el}</option>)}
-                                  {p.source_text && !(reg?.required_elements ?? []).includes(p.source_text) && <option value={p.source_text}>{p.source_text.slice(0, 90)}</option>}
-                                </select>
-                              </div>
-                              <button onClick={() => setEditing({ ...editing, expected_points: editing.expected_points.filter((_, j) => j !== i) })} aria-label="Remove point" className="self-start rounded-md border border-gray-200 p-1.5 text-neutral-mid hover:text-red-600"><Trash2 size={12} /></button>
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-bold text-neutral-dark">Duties ({duties.length})</h2>
+                {duties.some(d => d.status === 'draft') && <button disabled={!!busy} onClick={() => run('all', async () => { for (const d of duties.filter(x => x.status === 'draft')) await call(`/duties/${d.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) }) })} className="rounded-full border border-teal px-4 py-1.5 text-sm font-semibold text-teal-dark">Approve all drafts</button>}
+              </div>
+              {duties.length === 0 && <p className="rounded-2xl border border-gray-100 bg-white p-5 text-sm text-neutral-mid">No duties yet for this policy type. Draft some from a regulation above.</p>}
+              {Object.entries(byReg).map(([label, list]) => (
+                <div key={label} className="rounded-2xl border border-gray-100 bg-white p-5">
+                  <h3 className="text-sm font-bold text-neutral-dark">{label}</h3>
+                  <ul className="mt-3 space-y-3">
+                    {list.map(d => (
+                      <li key={d.id} className="rounded-xl border border-gray-100 p-3">
+                        {edit?.id === d.id ? (
+                          <div className="space-y-2">
+                            <textarea value={edit.text} onChange={e => setEdit({ id: d.id, text: e.target.value })} rows={2} className="w-full rounded-xl border border-gray-200 p-2 text-sm" aria-label="Duty wording" />
+                            <div className="flex gap-2">
+                              <button onClick={() => run('save', async () => { await call(`/duties/${d.id}`, { method: 'PATCH', body: JSON.stringify({ text: edit.text }) }); setEdit(null) })} className="rounded-full bg-teal px-4 py-1.5 text-sm font-semibold text-white">Save</button>
+                              <button onClick={() => setEdit(null)} className="rounded-full border border-gray-200 px-4 py-1.5 text-sm font-semibold">Cancel</button>
                             </div>
-                          )
-                        })}
-                        <button onClick={() => setEditing({ ...editing, expected_points: [...editing.expected_points, { text: '', source_label: editing.regulations[0]?.official_name ?? '', source_url: editing.regulations[0]?.source_urls?.[0] ?? '', regulation_key: editing.regulation_keys[0] ?? '', source_text: '' }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700"><Plus size={12} /> Add a point</button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold" htmlFor={`x-${s.id}`}>Extra instructions for the judge (optional, added to the Scenario judge prompt for this scenario only)</label>
-                      <textarea id={`x-${s.id}`} rows={2} value={editing.extra_instructions} onChange={e => setEditing({ ...editing, extra_instructions: e.target.value })} className="w-full rounded-md border border-gray-200 px-2 py-1.5 text-xs" />
-                    </div>
-                    <button disabled={busy === 'save'} onClick={saveEditing} className="rounded-md bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-40">{busy === 'save' ? 'Saving…' : 'Save changes'}</button>
-                    <p className="text-xs text-neutral-mid">Changing the situation or the points makes a new version, so every result can be traced to the version it was run on.</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </>)}
-
-        {view === 'map' && (
-          <div className="space-y-3">
-            <p className="text-xs text-neutral-mid">
-              {data.regulations.filter(r => r.scenario_count > 0).length} of {data.regulations.length} regulations have a scenario. Each row follows one chain:
-              regulation or guidance, the scenario and its points, the prompt that judges it, and the outcomes so far.
-            </p>
-            {data.scenarios.length === 0 && <p className="rounded-xl border border-gray-200 bg-white px-5 py-6 text-sm text-neutral-mid">No scenarios yet, so there is nothing to map.</p>}
-            {data.scenarios.map(s => (
-              <div key={s.id} className="grid items-stretch gap-2 rounded-xl border border-gray-200 bg-white p-3 lg:grid-cols-[1fr_auto_1.2fr_auto_1fr_auto_1fr]">
-                <div className="rounded-lg bg-neutral-light/60 p-3 text-xs">
-                  <p className="mb-1 font-bold uppercase tracking-wide text-neutral-mid">Legislation and guidance (from Regulations)</p>
-                  {s.regulations.length === 0 && <p className="text-amber-700">No regulation linked</p>}
-                  {s.regulations.map(r => {
-                    const used = [...new Set(s.expected_points.filter(p => p.regulation_key === r.reference_key && p.source_text).map(p => p.source_text as string))]
-                    return (
-                      <div key={r.reference_key} className="mb-2 last:mb-0">
-                        <Link href={`/platform/regulations?key=${encodeURIComponent(r.reference_key)}`} className="inline-flex items-center gap-1 font-semibold text-purple-700 hover:underline">{r.official_name} <ExternalLink size={10} /></Link>
-                        <span className="ml-1 text-neutral-mid">({r.authority_basis === 'advisory' ? 'advisory' : 'statutory'}, {r.required_elements.length} required elements)</span>
-                        {used.length > 0
-                          ? <ul className="mt-1 list-disc space-y-0.5 pl-4 text-neutral-dark">{used.map(u => <li key={u}>{u.length > 110 ? u.slice(0, 110) + '…' : u}</li>)}</ul>
-                          : <p className="mt-0.5 text-amber-700">Points are not tied to a required element yet. Edit the scenario to choose them.</p>}
-                      </div>
-                    )
-                  })}
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-sm text-neutral-dark">{d.text}</p>
+                            {d.source_text && <p className="mt-1 text-xs italic text-neutral-mid">Source wording: {d.source_text}</p>}
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                              <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${d.status === 'approved' ? 'bg-teal-light text-teal-dark' : 'bg-amber-50 text-amber-800'}`}>{d.status === 'approved' ? 'Approved' : 'Draft'}</span>
+                              {d.status === 'draft' ? <button disabled={!!busy} onClick={() => run('a', async () => { await call(`/duties/${d.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) }) })} className="inline-flex items-center gap-1 rounded-full bg-teal px-3 py-1 text-xs font-semibold text-white"><Check size={13} />Approve</button>
+                                : <button disabled={!!busy} onClick={() => run('a', async () => { await call(`/duties/${d.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'draft' }) }) })} className="inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold"><EyeOff size={13} />Back to draft</button>}
+                              <button onClick={() => setEdit({ id: d.id, text: d.text })} className="rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold">Edit</button>
+                              <button disabled={!!busy} aria-label="Delete duty" onClick={() => run('d', async () => { await call(`/duties/${d.id}`, { method: 'DELETE' }) })} className="ml-auto inline-flex items-center gap-1 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold text-red-700"><Trash2 size={13} />Delete</button>
+                            </div>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <ArrowRight size={16} className="hidden self-center text-neutral-mid lg:block" />
-                <div className="rounded-lg bg-neutral-light/60 p-3 text-xs"><p className="mb-1 font-bold uppercase tracking-wide text-neutral-mid">Scenario (v{s.version}, {s.status})</p>
-                  <p className="font-medium text-neutral-dark">{s.title}</p><p className="text-neutral-mid">{s.expected_points.length} expected points</p></div>
-                <ArrowRight size={16} className="hidden self-center text-neutral-mid lg:block" />
-                <div className="rounded-lg bg-purple-50 p-3 text-xs"><p className="mb-1 font-bold uppercase tracking-wide text-purple-700">Prompt</p>
-                  <Link href="/platform/prompts" className="font-medium text-purple-700 hover:underline">Policy Testing: Scenario judge</Link>
-                  <p className="text-neutral-mid">{s.extra_instructions.trim() ? 'plus this scenario\'s extra instructions' : 'no extra instructions'}</p></div>
-                <ArrowRight size={16} className="hidden self-center text-neutral-mid lg:block" />
-                <div className="rounded-lg bg-neutral-light/60 p-3 text-xs"><p className="mb-1 font-bold uppercase tracking-wide text-neutral-mid">Policies tested and outcome</p>
-                  <p className="font-medium text-neutral-dark">{s.policy_types.map(t => data.types.find(x => x.key === t)?.label ?? t).join(', ') || 'No policy type'}</p>
-                  <p className="text-neutral-mid">{s.runs ? `${s.runs} runs, ${s.avg_gaps?.toFixed(1)} gaps on average` : 'Not run yet'}</p></div>
-              </div>
-            ))}
-            <details className="rounded-xl border border-gray-200 bg-white p-4 text-xs">
-              <summary className="cursor-pointer font-semibold text-neutral-dark">Regulations with no scenario yet ({data.regulations.filter(r => r.scenario_count === 0).length})</summary>
-              <ul className="mt-2 grid gap-1 md:grid-cols-2">{data.regulations.filter(r => r.scenario_count === 0).map(r => <li key={r.reference_key} className="flex items-center gap-2"><span className="text-neutral-dark">{r.official_name}</span><span className="text-neutral-mid">{r.has_requirements ? `${r.required_count} required elements` : 'no requirements recorded'}</span></li>)}</ul>
-            </details>
+              ))}
+            </section>
           </div>
         )}
 
-        {view === 'results' && (
-          !results ? <p className="flex items-center gap-2 text-sm text-neutral-mid"><Loader2 size={15} className="animate-spin" /> Loading results…</p> :
-          results.length === 0 ? <p className="rounded-xl border border-gray-200 bg-white px-5 py-6 text-sm text-neutral-mid">No tests have been run yet.</p> : (
-            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white divide-y divide-gray-100">
-              {results.map(r => (
-                <details key={r.id} className="px-5 py-3 text-sm">
-                  <summary className="cursor-pointer">
-                    <span className="font-semibold text-neutral-dark">{r.policy_name}</span> <span className="text-neutral-mid">against</span> <span className="font-medium">{r.scenario_title}</span>
-                    <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${r.gaps === 0 ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>{r.gaps === 0 ? 'No gaps' : `${r.gaps} gap${r.gaps === 1 ? '' : 's'}`}</span>
-                    <span className="ml-2 text-xs text-neutral-mid">{r.account_number} · v{r.scenario_version} · prompt {r.prompt_hash} · {new Date(r.created_at).toLocaleDateString('en-GB')}</span>
-                  </summary>
-                  <p className="mt-2 text-xs text-neutral-mid">{r.summary}</p>
-                  <ul className="mt-2 space-y-1.5">{r.points.map(p => (
-                    <li key={p.id} className="text-xs"><span className={`mr-2 rounded px-1.5 py-0.5 font-semibold ${VERDICT[p.verdict] ?? ''}`}>{p.verdict}</span>{p.text}{p.quote && <span className="block pl-2 text-neutral-mid">&ldquo;{p.quote}&rdquo;</span>}</li>
-                  ))}</ul>
-                </details>
-              ))}
-            </div>
-          )
+        {data && view === 'test' && (
+          <div className="space-y-5">
+            <section className="rounded-2xl border border-gray-100 bg-white p-5">
+              <h2 className="text-lg font-bold text-neutral-dark">Test one of your policies</h2>
+              <p className="mt-1 text-xs text-neutral-mid">Uses the policies in your own account (CS-1001) and the approved duties for the type you choose. Nothing is saved. Use it to check the judge on a policy you know is sound.</p>
+              {!policies && <Loader2 className="mt-3 animate-spin text-neutral-mid" />}
+              {policies && (<>
+                <select value={policyId} onChange={e => { setPolicyId(e.target.value); const p = policies.find(x => x.id === e.target.value); if (p?.suggested_types[0]) setType(p.suggested_types[0]) }} aria-label="Policy" className="mt-3 w-full rounded-xl border border-gray-200 p-2 text-sm">
+                  <option value="">Choose a policy</option>
+                  {policies.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                <select value={type} onChange={e => setType(e.target.value)} aria-label="Policy type" className="mt-2 w-full rounded-xl border border-gray-200 p-2 text-sm">
+                  {types.map(t => <option key={t.key} value={t.key}>{t.label} ({count(t.key)} approved duties)</option>)}
+                </select>
+                <button disabled={!policyId || !!busy || count(type) === 0} onClick={() => test(policyId, type)} className="mt-3 inline-flex items-center gap-2 rounded-full bg-teal px-5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+                  {busy === 'test' ? <Loader2 size={15} className="animate-spin" /> : <Play size={15} />}Run the test
+                </button>
+                {count(type) === 0 && <p className="mt-2 text-xs text-amber-800">This type has no approved duties yet. Approve some on the Duties tab first.</p>}
+              </>)}
+            </section>
+
+            {report && (
+              <section className="space-y-4">
+                <div className="rounded-2xl border border-gray-100 bg-white p-5">
+                  <h2 className="text-lg font-bold text-neutral-dark">{report.name}</h2>
+                  <p className="mt-1 text-sm text-neutral-dark">Covers {report.r.covered} of {report.r.total} duties{report.r.partly ? `, ${report.r.partly} partly` : ''}{report.r.elsewhere ? `, ${report.r.elsewhere} belong in a procedure or another document` : ''}. {report.r.gaps} {report.r.gaps === 1 ? 'is' : 'are'} not covered anywhere in the library{report.r.closed_elsewhere ? ` (${report.r.closed_elsewhere} more covered in other policies)` : ''}.</p>
+                  <p className="mt-2 text-xs text-neutral-mid">Check that the text was read properly: {report.r.text_chars.toLocaleString('en-GB')} characters. It starts: &ldquo;{report.r.text_start}&rdquo; · judge version {report.r.prompt_hash}</p>
+                </div>
+                <ul className="space-y-3">
+                  {report.r.results.map(x => (
+                    <li key={x.id} className="rounded-2xl border border-gray-100 bg-white p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="min-w-0 flex-1 text-sm font-semibold text-neutral-dark">{x.text}</p>
+                        <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${VERDICT[x.verdict]?.cls}`}>{VERDICT[x.verdict]?.label}</span>
+                      </div>
+                      {x.note && <p className="mt-1 text-sm text-neutral-mid">{x.note}</p>}
+                      {x.quote && <p className="mt-1 text-xs italic text-neutral-dark">In the policy: &ldquo;{x.quote}&rdquo;</p>}
+                      {x.elsewhere?.map(e => <p key={e.policy_name} className="mt-1 text-xs text-teal-dark">{e.verdict === 'covered' ? 'Covered' : 'Partly covered'} in {e.policy_name}: &ldquo;{e.quote}&rdquo;</p>)}
+                      {x.suggested_wording && <p className="mt-2 rounded-xl bg-gray-50 p-2 text-xs text-neutral-dark">Suggested wording: {x.suggested_wording}</p>}
+                      <p className="mt-2 text-[11px] text-neutral-mid">{x.source_label}{x.source_text ? `: ${x.source_text}` : ''}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
-        </>)}
       </div>
     </PlatformShell>
   )

@@ -16,7 +16,7 @@ export const metadata = {
   description: FREE_CPD_LIVE
     ? 'Ten CPD Certified courses for care staff, built for care settings and free for every member of staff with a CareStream account. In English, with 60+ languages from the Starter plan.'
     : 'Ten CPD Certified courses for care staff, built for care settings and taught in over 60 languages. Buy single courses or a bundle for your team.',
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },      // stays out of search, but its links are followed (Ahrefs: the page's nav links were all counted as nofollow)
 }
 
 type Topic = { slug: string; title: string; duration_minutes?: number | null; requires_practical?: boolean; illustration_url?: string | null; cpd_accredited?: boolean }

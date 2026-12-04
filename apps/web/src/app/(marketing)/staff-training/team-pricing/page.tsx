@@ -11,7 +11,7 @@ import { FREE_CPD_LIVE, FREE_CPD_COPY, STANDARD_COURSE_PRICE, FREE_COURSE_PRICE 
 export const revalidate = 300
 
 export const generateMetadata = () => pageMetadata('/staff-training/team-pricing', {
-  title: 'Team Pricing for Care Staff Training | CareStreamAI',
+  title: FREE_CPD_LIVE ? 'Team Pricing: CPD Certified Care Training Is Free | CareStreamAI' : 'Team Pricing for Care Staff Training | CareStreamAI',
   description: FREE_CPD_LIVE
     ? 'CPD Certified care training is free for every member of staff. Other care staff training from £25.99 per licence, up to 40% off for larger teams. Get a quote or pay by invoice.'
     : 'Care staff training from £25.99 per licence, up to 40% off for larger teams, or CPD course bundles from £139 per learner. See every price, get a quote or pay by invoice.',
@@ -29,18 +29,28 @@ export default async function TeamPricingPage() {
     <ShopInfoPage
       path="/staff-training/team-pricing"
       eyebrow="Team pricing"
-      title="Team pricing for care staff training"
-      lead={<>One licence per member of staff, {gbp(unit)} each, and the more you buy the less each one costs. No subscription and no minimum order.</>}
+      title={FREE_CPD_LIVE ? 'All CPD Certified training is free' : 'Team pricing for care staff training'}
+      lead={FREE_CPD_LIVE
+        ? <>The Care Certificate and every annual refresher are free for every member of your team, however many you have. Our other courses are {gbp(unit)} per licence, with up to 40% off for larger teams. No subscription and no minimum order.</>
+        : <>One licence per member of staff, {gbp(unit)} each, and the more you buy the less each one costs. No subscription and no minimum order.</>}
     >
       {FREE_CPD_LIVE && (
         <div className="si-card hl">
-          <p style={{ margin: '0 0 8px' }}><b>CPD Certified courses are now free.</b> The Care Certificate and every annual refresher were <s>{STANDARD_COURSE_PRICE}</s> and are now {FREE_COURSE_PRICE} for every member of staff with a free CareStream account. {FREE_CPD_COPY.teamNote}</p>
-          <p style={{ margin: 0 }}>The prices below are for our other courses, which are not CPD Certified.</p>
+          <p style={{ margin: '0 0 8px', fontSize: '1.15rem' }}><b>Every CPD Certified course is free: ten courses, for every member of staff.</b></p>
+          <ul className="si-ticks">
+            <li><b>What is free:</b> the Care Certificate and all of the annual refreshers. Each was <s>{STANDARD_COURSE_PRICE}</s> and is now {FREE_COURSE_PRICE}.</li>
+            <li><b>Who it is free for:</b> every member of your team, with no limit on numbers and no minimum order.</li>
+            <li><b>What you need:</b> a free CareStream account. No card needed.</li>
+            <li><b>Languages:</b> {FREE_CPD_COPY.languages}</li>
+          </ul>
+          <p style={{ margin: '8px 0 0' }}>The prices below are only for our other courses, which are not CPD Certified.</p>
           <div className="si-actions">
             <Link className="si-btn" href="/staff-training/cpd-courses">See the free CPD courses</Link>
+            <Link className="si-btn ghost" href="/register?tier=free&source=cpd">Create a free account</Link>
           </div>
         </div>
       )}
+      {FREE_CPD_LIVE && <h2>Prices for our other courses</h2>}
       <div className="si-card">
         <table>
           <thead><tr><th>Licences in your order</th><th>Discount</th><th className="r">Price per licence</th></tr></thead>
@@ -60,7 +70,7 @@ export default async function TeamPricingPage() {
         <p className="si-note">Prices include everything: the course, the knowledge assessment, a certificate for each learner who passes, and your manager dashboard.</p>
       </div>
 
-      <h2>What a team costs</h2>
+      <h2>{FREE_CPD_LIVE ? 'What a team costs on our other courses' : 'What a team costs'}</h2>
       <div className="si-grid">
         {examples.map(x => (
           <div className="si-card" key={x.q}>
@@ -105,6 +115,7 @@ export default async function TeamPricingPage() {
 
       <h2>Questions about pricing</h2>
       {[
+        ...(FREE_CPD_LIVE ? [['Is CPD Certified training really free for my whole team?', `Yes. The Care Certificate and every annual refresher are free for every member of staff, with no limit on numbers. You need a free CareStream account, and no card is needed. ${FREE_CPD_COPY.languages} Our other courses are paid, from ${gbp(unit)} per licence.`]] : []),
         ['Is there a subscription?', `No. You pay once for each licence, ${gbp(unit)} each before any discount, or once per learner for a bundle. ${FREE_CPD_LIVE ? 'CPD Certified courses are free. ' : ''}Nothing renews automatically.`],
         ['How long does a licence last?', 'Twelve months from purchase. Most care training is refreshed every year, and we email you before your licences are due for renewal.'],
         ['Can I buy training just for myself?', 'Yes. Leave the organisation name blank at checkout, then allocate the licence to yourself from your dashboard.'],

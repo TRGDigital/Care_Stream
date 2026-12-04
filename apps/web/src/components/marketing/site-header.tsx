@@ -38,7 +38,7 @@ const POLICY_COLLECTIONS: Col = {
   links: [
     { href: '/collection/health-and-safety-at-work-policy', label: 'Health and safety policies' },
     { href: '/collection/safeguarding-policies', label: 'Safeguarding policies' },
-    { href: '/collection/medicine-policies', label: 'Medicines policies' },
+    { href: '/collection/medicines-policies', label: 'Medicines policies' },
     { href: '/collection/data-protection-policies', label: 'Data protection policies' },
   ],
   // The theme links "See all collections" to /collection, which is not a page; the policies are.

@@ -1,7 +1,7 @@
 import { HelpArticle, MockBilling } from '@/components/marketing/help'
 import { pageMetadata } from '@/lib/page-meta'
 
-export const revalidate = 60
+export const revalidate = 86400
 
 export async function generateMetadata() {
   return pageMetadata('/help/billing/change-plan', {

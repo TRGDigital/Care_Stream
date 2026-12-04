@@ -124,6 +124,7 @@ const COMPANY: LinkItem[] = [
   { href: '/about', label: 'About' },
   { href: '/case-studies', label: 'Case Studies' },
   { href: '/blog', label: 'Blog' },
+  { href: '/collections', label: 'Collections' },      // the index of every topic collection: it had no link from anywhere on the site (Ahrefs orphan page)
   { href: '/faq', label: 'FAQ' },
   { href: '/contact', label: 'Contact' },
 ]

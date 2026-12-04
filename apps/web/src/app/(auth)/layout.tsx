@@ -1,15 +1,13 @@
 import Link from 'next/link'
 import { AuthRightPanel } from './AuthRightPanel'
-import { AltMapProvider } from '@/components/alt-map-provider'
-import { getSiteAltMap } from '@/lib/image-alts'
 import './auth-theme.css'
 
 // Sign in, create account and the pages around them, in the theme's design. No site header or
 // footer, so nothing pulls a visitor away from finishing the form.
-export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-  const altMap = await getSiteAltMap()
+// The image alt-text map comes from the root layout's provider; a second one here would send the whole map in the page again.
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AltMapProvider map={altMap}>
+    <>
       <div className="csauth">
         <main className="lg">
           <section className="lgform">
@@ -24,6 +22,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           <AuthRightPanel />
         </main>
       </div>
-    </AltMapProvider>
+    </>
   )
 }

@@ -1,7 +1,5 @@
 import { MarketingNav } from '@/components/marketing/nav'
 import { MarketingFooter } from '@/components/marketing/footer'
-import { AltMapProvider } from '@/components/alt-map-provider'
-import { getSiteAltMap } from '@/lib/image-alts'
 import { BreadcrumbsJsonLd, BreadcrumbsNav } from '@/components/breadcrumbs-json-ld'
 import { MarketingAgentTools } from '@/components/agent/marketing-agent-tools'
 import { PopEmbed } from '@/components/marketing/pop-embed'
@@ -22,10 +20,11 @@ import { WellLedExit } from '@/components/marketing/well-led-exit'
 const PPC_STRIP_EARLY = `(function(){try{var q=new URLSearchParams(location.search),w=window;if(q.get('gclid')||q.get('gbraid')||q.get('wbraid')||((q.get('utm_source')||'').toLowerCase()==='google'&&['cpc','ppc','paid'].indexOf((q.get('utm_medium')||'').toLowerCase())>-1))w.__csPpc=true;if(w.__csPpc&&/^\\/(staff-training\\/(?!team-pricing)[a-z0-9-]+(\\/cart)?|basket)\\/?$/.test(location.pathname))document.documentElement.classList.add('ppc-strip')}catch(e){}})()`
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
-  const [altMap, offers] = await Promise.all([getSiteAltMap(), getActiveOffers()])
+  // The image alt-text map is provided once, by the root layout (app/layout.tsx). A second provider here sent the same 360 KB map in every page's HTML twice.
+  const offers = await getActiveOffers()
   return (
     <OffersProvider offers={offers}>
-    <AltMapProvider map={altMap}>
+    <>
       <BreadcrumbsJsonLd />
       {SHIP_NOW && <script dangerouslySetInnerHTML={{ __html: PPC_STRIP_EARLY }} />}
       <ShipNowRoot />
@@ -42,7 +41,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
         <MarketingFooter />
       </div>
       <WebsiteChat />
-    </AltMapProvider>
+    </>
     </OffersProvider>
   )
 }

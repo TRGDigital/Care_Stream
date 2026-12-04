@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { submitToIndexNow } from '@/lib/indexnow'
+import { SITE_URL } from '@/lib/schema'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,5 +24,6 @@ export async function POST(req: NextRequest) {
 
   revalidateTag(`slots:${path}`) // busts the cached content_slots fetch
   revalidatePath(path) // regenerates the page
-  return NextResponse.json({ ok: true, revalidated: path })
+  const indexnow = await submitToIndexNow([`${SITE_URL}${path}`])   // tell Bing and partners the page changed (production only, never throws)
+  return NextResponse.json({ ok: true, revalidated: path, indexnow: indexnow.sent ? indexnow.status : indexnow.reason })
 }

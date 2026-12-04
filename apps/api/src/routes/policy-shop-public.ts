@@ -63,7 +63,7 @@ policyShopPublicRouter.get('/catalogue', async (_req: Request, res: Response) =>
       (prisma as any).policyProduct.findMany({
         where:   { active: true },
         select:  { slug: true, title: true, price_pence: true, taster: true,
-                   description: true, image_key: true, reference_keys: true },
+                   description: true, image_key: true, reference_keys: true, updated_at: true },
         orderBy: [{ sort_order: 'asc' }, { title: 'asc' }],
       }),
       (prisma as any).policyBundle.findMany({

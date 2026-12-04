@@ -20,5 +20,12 @@ for (const f of readdirSync(join(WEB, 'src/lib/audit-pages')).filter(f => f.ends
 }
 const wl = range(join(WEB, 'src/lib/well-led-pages.ts'))      // both Well-led pages are defined in this one file, so they share its dates
 if (wl) for (const slug of ['index', 'governance', 'learning', 'inclusion', 'direction']) out['cqc-well-led'][slug] = wl      // 'index' is the /cqc-well-led overview page
+// When the TEMPLATE that renders every course page, and every policy page, last changed: the latest commit touching its files. The sitemap uses the later of this and the
+// page's own data date for lastmod, so a template change (new links, new schema) tells search engines the pages changed, and a date is never invented.
+const latest = (...files) => git('log', '-1', '--format=%aI', '--', ...files).slice(0, 10) || null
+out.templates = {
+  course: latest(join(WEB, 'src/app/(marketing)/staff-training/[slug]/page.tsx'), join(WEB, 'src/components/marketing/module-page-v2.tsx'), join(WEB, 'src/components/marketing/module-page-v2.css')),
+  policy: latest(join(WEB, 'src/app/(marketing)/care-policies/[slug]/page.tsx'), join(WEB, 'src/components/marketing/policy-page-v2.tsx'), join(WEB, 'src/components/marketing/policy-page-v2.css')),
+}
 writeFileSync(join(WEB, 'src/data/page-dates.json'), JSON.stringify(out, null, 2) + '\n')
 console.log('scenarios with dates:', Object.keys(out.scenarios).length, '| cqc-well-led:', Object.keys(out['cqc-well-led']).length, '| care-audits:', Object.keys(out['care-audits']).length)

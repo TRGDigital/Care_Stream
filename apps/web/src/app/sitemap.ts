@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next'
+import { templateDate } from '@/lib/page-dates'
 import { SETTINGS_LIST } from '@/lib/settings/list'
 import { ROLE_PAGES } from '@/lib/role-pages'
 import { AUDIT_PAGES } from '@/lib/audit-pages'
@@ -72,6 +73,8 @@ function realDate(v: unknown): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d
 }
 
+const latestOf = (a?: Date, b?: Date) => (a && b ? (a > b ? a : b) : a ?? b)
+
 // The per-module staff-training guide pages are data-driven, so pull their paths
 // from the API rather than hard-coding them. Falls back to none on error.
 async function trainingPages(): Promise<Entry[]> {
@@ -79,9 +82,11 @@ async function trainingPages(): Promise<Entry[]> {
     const res = await fetch(`${API_URL}/public/training/seo-index`, { next: { revalidate: 900 } })
     if (res.ok) {
       const pages = (await res.json())?.data?.pages ?? []
-      return (pages as Array<{ path?: string }>)
+      const tpl = realDate(templateDate('course'))
+      return (pages as Array<{ path?: string; updated_at?: string | null }>)
         .filter((p) => p.path)
-        .map((p) => ({ url: p.path as string, changeFrequency: 'monthly' as const, priority: 0.7 }))
+        // lastmod = the later of the module's own date and the day the course page template last changed; both are real, neither is invented.
+        .map((p) => ({ url: p.path as string, lastModified: latestOf(realDate(p.updated_at), tpl), changeFrequency: 'monthly' as const, priority: 0.7 }))
     }
   } catch {
     // fall through
@@ -117,12 +122,13 @@ async function policyPages(): Promise<Entry[]> {
     const res = await fetch(`${API_URL}/public/policy-shop/catalogue`, { next: { revalidate: 3600 } })
     if (res.ok) {
       const data = (await res.json())?.data ?? {}
-      const products = (data.products ?? []) as Array<{ slug?: string }>
+      const products = (data.products ?? []) as Array<{ slug?: string; updated_at?: string }>
+      const tpl = realDate(templateDate('policy'))
       const bundles = (data.bundles ?? []) as Array<{ key?: string }>
       return [
         ...products
-          .filter((p): p is { slug: string } => !!p.slug)
-          .map((p) => ({ url: `/care-policies/${p.slug}`, changeFrequency: 'monthly' as const, priority: 0.7 })),
+          .filter((p): p is { slug: string; updated_at?: string } => !!p.slug)
+          .map((p) => ({ url: `/care-policies/${p.slug}`, lastModified: latestOf(realDate(p.updated_at), tpl), changeFrequency: 'monthly' as const, priority: 0.7 })),
         // The policy packs have a page each (/care-policies/packs/<key>); the Complete Library has none.
         ...bundles
           .filter((b): b is { key: string } => !!b.key && b.key !== 'complete-library')

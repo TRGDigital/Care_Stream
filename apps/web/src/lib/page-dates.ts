@@ -8,6 +8,11 @@ export function pageDates(kind: 'scenarios' | 'cqc-well-led' | 'care-audits', sl
   return d ? { published: d.published, modified: d.modified } : {}
 }
 
+/** The day the template for every page of this kind last changed (from git history), or undefined. */
+export function templateDate(kind: 'course' | 'policy'): string | undefined {
+  return (dates as any).templates?.[kind] || undefined
+}
+
 const LONG = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 export const longDate = (iso?: string) => (iso ? LONG.format(new Date(iso + 'T00:00:00Z')) : '')
 

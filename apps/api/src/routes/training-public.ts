@@ -394,7 +394,7 @@ publicTrainingRouter.get('/seo-index', async (_req: Request, res: Response) => {
       (prisma as any).trainingTopic.findMany({ where: { tenant_id: null, is_active: true }, orderBy: { sort_order: 'asc' } }),
       (prisma as any).trainingModule.findMany({
         where:   { tenant_id: null, source: 'ai_generated' },
-        select:  { topic_id: true, approved: true, description: true, illustration_key: true, learning_content: true },
+        select:  { topic_id: true, approved: true, approved_at: true, created_at: true, description: true, illustration_key: true, learning_content: true },
         orderBy: [{ approved: 'desc' }, { created_at: 'desc' }],
       }),
     ])
@@ -406,7 +406,7 @@ publicTrainingRouter.get('/seo-index', async (_req: Request, res: Response) => {
       modsByTopic.get(m.topic_id)!.push(m)
     }
 
-    const pages: Array<{ path: string; title: string; description: string; image: string | null }> = []
+    const pages: Array<{ path: string; title: string; description: string; image: string | null; updated_at: string | null }> = []
     const images: Array<{ src: string; alt: string }> = []
     const seenSrc = new Set<string>()
     const pushImg = (key: string | null | undefined, alt: string) => {
@@ -431,6 +431,8 @@ publicTrainingRouter.get('/seo-index', async (_req: Request, res: Response) => {
         title:       `${t.title} Training for Care Staff | CareStreamAI`,
         description: summary || `${t.title} training for UK care staff: what it covers, who needs it, how often, and how CareStream delivers it in any language.`,
         image:       coverMod?.illustration_key ? illustrationUrl(coverMod.illustration_key) : null,
+        // When the module that describes this page was approved (or created). A real date for the sitemap's lastmod; null when unknown, never invented.
+        updated_at:  ((best.approved_at ?? best.created_at) instanceof Date ? (best.approved_at ?? best.created_at).toISOString() : null),
       })
 
       // Section illustrations by index (cover already captured above).

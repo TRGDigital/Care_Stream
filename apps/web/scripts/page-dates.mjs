@@ -1,0 +1,21 @@
+// Real publish and modified dates for pages whose content lives in the repository, taken from git history (first commit that added the file,
+// and the latest commit that touched it), so structured data and the visible "last updated" line never carry an invented date.
+// Run from the repository root: node apps/web/scripts/page-dates.mjs   (then commit src/data/page-dates.json)
+import { execFileSync } from 'node:child_process'
+import { readdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+const WEB = 'apps/web'
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim()
+const range = (file) => {
+  const lines = git('log', '--follow', '--format=%aI', '--', file).split('\n').filter(Boolean)
+  return lines.length ? { published: lines[lines.length - 1].slice(0, 10), modified: lines[0].slice(0, 10) } : null
+}
+const out = { generated: new Date().toISOString().slice(0, 10), note: 'From git history: first commit that added the file, latest commit that touched it.', scenarios: {}, 'cqc-well-led': {} }
+for (const f of readdirSync(join(WEB, 'src/data/scenarios')).filter(f => f.endsWith('.json'))) {
+  const r = range(join(WEB, 'src/data/scenarios', f)); if (r) out.scenarios[f.replace(/\.json$/, '')] = r
+}
+const wl = range(join(WEB, 'src/lib/well-led-pages.ts'))      // both Well-led pages are defined in this one file, so they share its dates
+if (wl) for (const slug of ['governance', 'learning', 'inclusion', 'direction']) out['cqc-well-led'][slug] = wl
+writeFileSync(join(WEB, 'src/data/page-dates.json'), JSON.stringify(out, null, 2) + '\n')
+console.log('scenarios with dates:', Object.keys(out.scenarios).length, '| cqc-well-led:', Object.keys(out['cqc-well-led']).length)

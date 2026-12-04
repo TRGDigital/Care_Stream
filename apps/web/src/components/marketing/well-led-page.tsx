@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { datesLine, type PageDates } from '@/lib/page-dates'
 import { SiteImage } from '@/components/site-image'
 import { PRODUCTS, STATEMENTS, HUB_PATH } from '@/lib/well-led'
 import type { WLPage } from '@/lib/well-led-pages'
@@ -24,7 +25,8 @@ const Arrow = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICON_BG = ['#F3EDFA', '#E7F5EE', '#FFF4EA', '#EAF1FB']
 const ICON_FG = ['#7B3FBF', '#1F8A5B', '#BF5700', '#2F6FBF']
 
-export function WellLedPageView({ p }: { p: WLPage }) {
+export function WellLedPageView({ p, dates }: { p: WLPage; dates?: PageDates }) {
+  const dateText = dates ? datesLine(dates) : ''
   const others = STATEMENTS.filter(s => s.anchor !== p.slug)
   return (
     <div className="ucpage scn">
@@ -42,6 +44,7 @@ export function WellLedPageView({ p }: { p: WLPage }) {
               <Link className="uc-demo" href="/demo"><Play /> Book a demo</Link>
             </div>
             <p className="uc-fine">14 day free trial · Set up in a day · UK data residency</p>
+            {dateText && <p className="uc-fine" data-page-dates>{dateText}</p>}
           </div>
           <div className="uc-panel" role="img" aria-label={`Illustration of ${p.panel.title.toLowerCase()}`}>
             <div className="uc-panel-hd"><b>{p.panel.title}</b><span className="uc-pill">Illustration</span></div>

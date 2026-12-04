@@ -1,0 +1,476 @@
+{
+  "generated": "2026-12-04",
+  "note": "From git history: first commit that added the file, latest commit that touched it.",
+  "scenarios": {
+    "a-family-message-in-the-first-language-of-a-resident": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-family-video-of-a-favourite-song": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-gentle-reminder-for-families-to-send-something-new": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-key-worker-uses-photos-and-videos-in-the-monthly-review": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-policy-you-did-not-know-you-needed": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "a-resident-with-few-visitors-gets-messages-from-family": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-respite-stay-with-family-photos-and-messages": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "a-video-of-the-dog-a-resident-misses": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "activities-session-built-on-family-photos": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "after-a-safeguarding-concern-check-the-team": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "agency-carer-learns-who-a-resident-is-from-family-photos": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "agency-carer-meets-a-resident-for-the-first-time": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "agency-worker-arrives-tomorrow": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "annual-refreshers-without-chasing": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "assistant-could-not-find-an-answer": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "audit-finding-to-action-to-recheck": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "buy-a-policy-written-for-your-service": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "care-certificate-for-new-carers-observation-sign-off": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "carer-asks-the-assistant-a-question-privately": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "carer-fails-the-retry-again": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "carer-finds-a-photo-to-settle-a-resident": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "carer-plays-a-family-video-to-settle-a-resident": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "carer-speaks-english-well-but-reads-slowly": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "carer-unsure-at-3am-what-to-do": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "carers-who-feel-unnoticed": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "commissioner-visit-evidence-in-one-place": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "complaint-follow-up-check-understanding": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "controlling-agency-spend": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "cqc-inspection-evidence-report-what-it-contains": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "dementia-awareness-workshop-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "dementia-unit-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "domiciliary-care-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "environment-and-fire-audit-before-an-assessment": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "everyone-has-read-it-what-read-records-show": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "everyone-passed-training-assessment": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "face-to-face-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "falls-mealtimes-bed-rails-resident-of-the-day-audits": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "family-abroad-sends-a-christmas-video-message": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "family-fills-in-a-life-story": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "family-photos-and-a-video-help-a-new-resident-settle": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "family-records-a-video-message-for-a-resident": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "family-sends-photos-for-a-resident-profile": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "fire-safety-drill-debrief": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "first-month-with-100-free-audits": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "free-cpd-for-every-member-of-staff-plus-your-own-policies": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "induction-day-one-to-day-seven-checks-understanding": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "infection-control-after-outbreak": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "infection-prevention-audit-before-winter": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "inspector-could-arrive-tomorrow-24-hour-check": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "insurance-renewal-or-tender-show-your-records": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "international-recruits-first-weeks-induction": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "knowledge-gaps-in-supervision": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "learning-disability-service-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "manager-decides-which-family-photos-and-videos-to-approve": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "manager-sign-off-on-audits": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "medication-audit-after-an-error": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "medication-training-understanding-check": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "mental-capacity-act-dols-workshop": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "missed-training-session-catch-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "mixed-language-team-one-carer-translates": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "monday-training-digest-ten-minutes": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "monthly-audits-that-remind-themselves": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "monthly-points-for-follow-ups-and-audits": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "moving-and-handling-theory-check": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "named-leads-for-policies": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "near-miss-short-training-module": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "new-registered-manager-first-30-days-know-where-you-stand": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "new-registered-manager-inherits-the-policies": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "night-staff-covering-an-unfamiliar-unit": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "night-staff-training": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "non-clinical-owner-wants-proof-things-are-running": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "nursing-home-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "one-carer-keeps-getting-the-same-question-wrong": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "photos-and-messages-feed-a-dementia-care-plan-review": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "photos-and-messages-in-the-last-weeks-of-life": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "policy-change-staff-briefing": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "policy-change-understood-in-every-language": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "policy-changed-after-an-incident-update-approve-brief": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "policy-does-not-match-the-regulation": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "policy-wording-does-not-match-cqc-language": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "prepare-staff-for-inspector-questions": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "probation-review-what-has-the-new-starter-learned": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "proving-a-training-gap-closed": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "proving-that-training-works": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "recommendations-after-an-audit": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "recovery-after-requires-improvement": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "residential-care-home-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "role-specific-induction-carer-cook-domestic-nurse": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "safeguarding-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "screen-your-first-five-policies-free": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "several-homes-one-view": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "shadow-day-knowledge-check": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "showing-person-centred-care-to-an-inspector": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "specialist-service-builds-its-own-audit": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "staff-keep-their-certificates": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "staff-suggest-a-better-translation": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "staff-who-guess-their-way-through": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "staff-whose-first-language-is-not-english": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "sundowning-a-family-video-helps-an-unsettled-evening": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "supervision-evidence-of-competence-conversations": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "supported-living-training-follow-up": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "this-is-me-for-a-new-resident": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "training-matrix-before-an-inspection": {
+      "published": "2026-11-19",
+      "modified": "2026-11-20"
+    },
+    "turn-a-policy-into-questions-staff-answer": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "two-policies-say-different-things": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "video-messages-between-visits": {
+      "published": "2026-11-20",
+      "modified": "2026-11-20"
+    },
+    "visiting-trainer-follow-up-questions": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "weak-audit-result-link-to-training": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "weakest-training-topics-before-an-inspection": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "what-are-my-staff-asking": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "which-of-your-policies-are-out-of-date": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "who-signs-a-policy-off": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    },
+    "whole-team-got-the-same-question-wrong": {
+      "published": "2026-11-19",
+      "modified": "2026-11-19"
+    }
+  },
+  "cqc-well-led": {
+    "governance": {
+      "published": "2026-11-27",
+      "modified": "2026-11-27"
+    },
+    "learning": {
+      "published": "2026-11-27",
+      "modified": "2026-11-27"
+    },
+    "inclusion": {
+      "published": "2026-11-27",
+      "modified": "2026-11-27"
+    },
+    "direction": {
+      "published": "2026-11-27",
+      "modified": "2026-11-27"
+    }
+  }
+}

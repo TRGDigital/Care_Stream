@@ -4,7 +4,8 @@ import { JsonLd } from '@/components/json-ld'
 import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
 import { ScenarioPageView } from '@/components/marketing/scenario-page'
-import { faqPageSchema, SITE_URL } from '@/lib/schema'
+import { articleSchema, faqPageSchema, SITE_URL } from '@/lib/schema'
+import { pageDates } from '@/lib/page-dates'
 import { DEFAULT_OG_IMAGE, absoluteImage } from '@/lib/page-meta'
 import { plainText } from '@/lib/scenarios'
 import { getScenarioReadNext } from '@/lib/scenario-readnext'
@@ -39,11 +40,14 @@ export default async function ScenarioRoute({ params }: { params: Promise<{ slug
   if (!s) notFound()
   const readNext = await getScenarioReadNext(s.read_next)
   const faqs = s.faqs.groups.flatMap(g => g.items).map(f => ({ question: f.q, answer: plainText(f.a) }))
+  const dates = pageDates('scenarios', slug)         // real dates from git history; none for a page published from the platform after the last update of the file
   return (
     <>
+      <JsonLd data={articleSchema({ type: 'Article', title: plainText(s.title), description: s.meta_description, section: 'Scenarios', url: `${SITE_URL}/scenarios/${slug}`,
+                                    image: absoluteImage(s.image) || DEFAULT_OG_IMAGE, datePublished: dates.published, dateModified: dates.modified })} />
       <PageBreadcrumbJsonLd trail={[{ name: 'Scenarios', path: '/scenarios' }, { name: plainText(s.title), path: `/scenarios/${slug}` }]} />
       {faqs.length > 0 && <JsonLd data={faqPageSchema(faqs)} />}
-      <ScenarioPageView s={s} readNext={readNext} />
+      <ScenarioPageView s={s} readNext={readNext} dates={dates} />
       <KeywordHighlighter slug={s.slug} keywords={{ primary: s.primary_keyword, secondary: s.secondary_keywords }} />
     </>
   )

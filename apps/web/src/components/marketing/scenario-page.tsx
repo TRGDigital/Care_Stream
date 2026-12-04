@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { SiteImage } from '@/components/site-image'
 import type { Scenario } from '@/lib/scenarios'
+import { datesLine, type PageDates } from '@/lib/page-dates'
 import { ScenarioMockView } from './scenario-mocks'
 import './user-case-page.css'
 import './scenario-page.css'
@@ -36,7 +37,8 @@ const trim = (s: string, n = 150) => {
   return t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, '') + '...'
 }
 
-export function ScenarioPageView({ s, readNext }: { s: Scenario; readNext: ScenarioReadNext[] }) {
+export function ScenarioPageView({ s, readNext, dates }: { s: Scenario; readNext: ScenarioReadNext[]; dates?: PageDates }) {
+  const dateText = dates ? datesLine(dates) : ''
   return (
     <div className="ucpage scn">
       <section className="uc-hero">
@@ -53,6 +55,7 @@ export function ScenarioPageView({ s, readNext }: { s: Scenario; readNext: Scena
               <Link className="uc-demo" href="/demo"><Play /> Book a demo</Link>
             </div>
             <p className="uc-fine">{s.fine ?? '14 day free trial · Set up in a day · UK data residency'}</p>
+            {dateText && <p className="uc-fine" data-page-dates>{dateText}</p>}
           </div>
           <div className="uc-panel" role="img" aria-label="Illustration of the gap after the session">
             <div className="uc-panel-hd"><b>{s.panel.title}</b><span className="uc-pill">{s.panel.pill}</span></div>

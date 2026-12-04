@@ -225,13 +225,21 @@ export function howToSchema(opts: { name: string; description: string; path: str
 
 // A help / guide article. url is optional (the shared HelpArticle component doesn't know its route);
 // headline + section + publisher are enough to be a valid, useful Article.
-export function articleSchema(opts: { title: string; description: string; section?: string; url?: string }) {
+export function articleSchema(opts: {
+  title: string; description: string; section?: string; url?: string
+  type?: 'Article' | 'TechArticle'; datePublished?: string; dateModified?: string; image?: string
+}) {
   return {
     '@context':   'https://schema.org',
-    '@type':      'TechArticle',
-    headline:     opts.title,
+    '@type':      opts.type ?? 'TechArticle',
+    ...(opts.url ? { '@id': `${opts.url}#article` } : {}),
+    headline:     opts.title.length > 110 ? opts.title.slice(0, 107).replace(/\s+\S*$/, '') + '...' : opts.title,
     description:  opts.description,
     ...(opts.section ? { articleSection: opts.section } : {}),
+    ...(opts.image ? { image: [opts.image] } : {}),
+    // Dates are only ever real ones (git history, or the platform's own publish date): the field is left out when none is known.
+    ...(opts.datePublished ? { datePublished: opts.datePublished } : {}),
+    ...(opts.dateModified ? { dateModified: opts.dateModified } : {}),
     ...(opts.url ? { mainEntityOfPage: opts.url, url: opts.url } : {}),
     author:       { '@id': ORG_ID },
     publisher:    { '@id': ORG_ID },

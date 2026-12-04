@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
+import { TopicLinks } from '@/components/marketing/topic-links'
 import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
 import { ScenarioPageView } from '@/components/marketing/scenario-page'
@@ -51,6 +52,7 @@ export default async function ScenarioRoute({ params }: { params: Promise<{ slug
       <PageBreadcrumbJsonLd trail={[{ name: 'Scenarios', path: '/scenarios' }, { name: plainText(s.title), path: `/scenarios/${slug}` }]} />
       {faqs.length > 0 && <JsonLd data={faqPageSchema(faqs)} />}
       <ScenarioPageView s={s} readNext={readNext} dates={dates} />
+      <TopicLinks kind="scenario" slug={slug} want={{ neighbours: 3, audit: 2, policy: 1, course: 1 }} />
       <KeywordHighlighter slug={s.slug} keywords={{ primary: s.primary_keyword, secondary: s.secondary_keywords }} />
     </>
   )

@@ -13,6 +13,7 @@ import { JsonLd } from '@/components/json-ld'
 import { PolicyIntakeGame } from '@/components/marketing/policy-intake-game'
 import { HomeFaq, type Faq } from '@/components/marketing/home-faq'
 import { isV2 } from '@/lib/v2-rollout'
+import { TopicLinks } from '@/components/marketing/topic-links'
 import { POLICY_KEYWORDS } from '@/lib/policy-keywords'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
 
@@ -162,6 +163,7 @@ export default async function PolicyProductPage(
           catalogueCount={count}
           intent={typeof sp?.intent === 'string' ? sp.intent : undefined}
         />
+        <TopicLinks kind="policy" slug={slug} want={{ audit: 1, scenario: 1, course: 1 }} />
         {/* ?yellowkws (platform admins only): the researched keywords, highlighted and counted. */}
         {POLICY_KEYWORDS[slug] && (
           <KeywordHighlighter slug={slug} keywords={{ primary: POLICY_KEYWORDS[slug].primary.keyword, secondary: POLICY_KEYWORDS[slug].secondary.map(k => k.keyword) }} />

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { ArticleLayout } from '@/components/marketing/article-layout'
 import { BlogFaqs } from '@/components/marketing/blog-faqs'
+import { TopicLinks } from '@/components/marketing/topic-links'
 import { JsonLd } from '@/components/json-ld'
 import { blogPostingSchema, faqPageSchema, hyperTocSchema } from '@/lib/schema'
 import { absoluteImage, DEFAULT_OG_IMAGE } from '@/lib/page-meta'
@@ -160,6 +161,7 @@ export default async function BlogPostPage({ params, searchParams }: {
           ...(faqs.length > 0 ? [faqPageSchema(faqs)] : []),
         ]} />
         <BlogPostV2 post={post} related={related} />
+        <TopicLinks kind="blog" slug={post.slug} want={{ audit: 1, scenario: 1, policy: 1, course: 1 }} />
         <KeywordHighlighter slug={post.slug} />
       </>
     )

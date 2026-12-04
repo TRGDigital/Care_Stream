@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { AUDIT_PAGES, AUDIT_PAGE_BY_SLUG } from '@/lib/audit-pages'
+import { TopicLinks } from '@/components/marketing/topic-links'
 import { AuditProductPage } from '@/components/marketing/audit-product-page'
 import { JsonLd } from '@/components/json-ld'
 import { webPageSchema, SITE_URL } from '@/lib/schema'
@@ -24,7 +25,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   }
 }
 
-export default function AuditPage({ params }: { params: { slug: string } }) {
+export default async function AuditPage({ params }: { params: { slug: string } }) {
   const p = AUDIT_PAGE_BY_SLUG.get(params.slug)
   if (!p) notFound()
   const dates = pageDates('care-audits', p.slug)      // real dates from git history of the page's data file
@@ -32,6 +33,7 @@ export default function AuditPage({ params }: { params: { slug: string } }) {
     <>
       <JsonLd data={webPageSchema({ url: `${SITE_URL}/care-audits/${p.slug}`, name: p.seo_title, description: p.meta_description, datePublished: dates.published, dateModified: dates.modified })} />
       <AuditProductPage page={p} />
+      <TopicLinks kind="audit" slug={p.slug} want={{ neighbours: 3, course: 1, policy: 1, scenario: 1, blog: 2 }} />
     </>
   )
 }

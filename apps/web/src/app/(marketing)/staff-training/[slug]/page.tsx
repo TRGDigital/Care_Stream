@@ -1,3 +1,4 @@
+import { TopicLinks } from '@/components/marketing/topic-links'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -282,6 +283,7 @@ export default async function TrainingModulePage(
           utmTerm={typeof sp?.utm_term === 'string' ? sp.utm_term : undefined}
           test1={test1Assignment(slug, sp) ?? undefined}
         />
+        <TopicLinks kind="course" slug={slug} want={{ audit: 1, scenario: 1, policy: 1 }} />
       </>
     )
   }

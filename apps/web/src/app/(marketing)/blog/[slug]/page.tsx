@@ -1,3 +1,4 @@
+import { cleanBodyLinks, cleanHref } from '@/lib/clean-href'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -174,7 +175,8 @@ export default async function BlogPostPage({ params, searchParams }: {
   const updatedDate = post.updated_at ? fmtDate(post.updated_at) : ''
   const sources = (post.sources ?? []).filter(s => s?.url)
   const faqs = (post.faqs ?? []).filter(f => f?.question?.trim() && f?.answer?.trim())
-  const { html: bodyHtml, headings } = buildBlogToc(post.content)
+  const { html: builtHtml, headings } = buildBlogToc(post.content)
+  const bodyHtml = cleanBodyLinks(builtHtml)          // repairs pasted links such as "(https://..." or "england.nhs.uk/..." that a browser would read as a path on this site
 
   return (
     <>
@@ -207,14 +209,14 @@ export default async function BlogPostPage({ params, searchParams }: {
       {post.special_message && (
         <div
           className={`not-prose mb-8 rounded-xl border px-5 py-4 text-sm ${MESSAGE_COLORS[post.special_message_color ?? 'teal'] ?? MESSAGE_COLORS.teal}`}
-          dangerouslySetInnerHTML={{ __html: post.special_message }}
+          dangerouslySetInnerHTML={{ __html: cleanBodyLinks(post.special_message) }}
         />
       )}
 
       {(post.key_info_title || post.key_info_content) && (
         <div className="not-prose mb-8 rounded-xl border border-teal/20 bg-teal-light/40 p-6">
           {post.key_info_title && <p className="mb-2 text-sm font-semibold text-teal-dark">{post.key_info_title}</p>}
-          {post.key_info_content && <div className="text-sm text-neutral-mid" dangerouslySetInnerHTML={{ __html: post.key_info_content }} />}
+          {post.key_info_content && <div className="text-sm text-neutral-mid" dangerouslySetInnerHTML={{ __html: cleanBodyLinks(post.key_info_content) }} />}
         </div>
       )}
 
@@ -242,7 +244,7 @@ export default async function BlogPostPage({ params, searchParams }: {
             {sources.map((s, i) => (
               <li key={i} className="text-sm leading-relaxed">
                 <a
-                  href={s.url}
+                  href={cleanHref(s.url)}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
                   className="text-teal hover:underline"

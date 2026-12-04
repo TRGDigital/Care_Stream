@@ -14,6 +14,7 @@ import { isV2 } from '@/lib/v2-rollout'
 import { THEME_IMAGES } from '@/lib/theme-images'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
 import { relatedData } from '@/lib/related-fetch'
+import { cleanHref } from '@/lib/clean-href'
 import { relatedBlockHtml } from '@/lib/related-block'
 
 // An ecommerce-style collection page: copy, the six products it sells, deeper copy, FAQs,
@@ -229,7 +230,7 @@ async function CollectionPageBody(
           {links.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {links.map((l, i) => (
-                <Link key={i} href={l.url}
+                <Link key={i} href={cleanHref(l.url)}
                   className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm text-neutral-dark transition hover:border-teal">
                   {l.label}
                 </Link>

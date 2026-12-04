@@ -1,3 +1,4 @@
+import { cleanBodyLinks, cleanHref } from '@/lib/clean-href'
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { buildBlogToc } from '@/lib/blog-toc'
@@ -77,7 +78,8 @@ export function BlogPostV2({ post, related }: { post: BlogPostV2Data; related: B
   const updated = showUpdated && post.updated_at ? fmtDate(post.updated_at) : ''
   const sources = (post.sources ?? []).filter(s => s?.url)
   const faqs = (post.faqs ?? []).filter(f => f?.question?.trim() && f?.answer?.trim())
-  const { html, headings } = buildBlogToc(post.content, { inject: false })
+  const { html: builtHtml, headings } = buildBlogToc(post.content, { inject: false })
+  const html = cleanBodyLinks(builtHtml)          // repairs pasted links such as "(https://..." or "england.nhs.uk/..." that a browser would read as a path on this site
   const body = dressBody(html)
   const author = post.author?.name ? post.author : null
   const hasCtas = !!post.cta_type && (BLOG_CTA_TYPES as string[]).includes(post.cta_type)
@@ -129,13 +131,13 @@ export function BlogPostV2({ post, related }: { post: BlogPostV2Data; related: B
 
           <article className="bart">
             {post.special_message && (
-              <div className={`bnotice ${notice}`} dangerouslySetInnerHTML={{ __html: post.special_message }} />
+              <div className={`bnotice ${notice}`} dangerouslySetInnerHTML={{ __html: cleanBodyLinks(post.special_message) }} />
             )}
 
             {(post.key_info_title || post.key_info_content) && (
               <div className="bkey">
                 {post.key_info_title && <b>{post.key_info_title}</b>}
-                {post.key_info_content && <div dangerouslySetInnerHTML={{ __html: post.key_info_content }} />}
+                {post.key_info_content && <div dangerouslySetInnerHTML={{ __html: cleanBodyLinks(post.key_info_content) }} />}
               </div>
             )}
 
@@ -172,7 +174,7 @@ export function BlogPostV2({ post, related }: { post: BlogPostV2Data; related: B
                 <ul className="bsources">
                   {sources.map((s, i) => (
                     <li key={i}>
-                      <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{s.label || s.url}</a>
+                      <a href={cleanHref(s.url)} target="_blank" rel="noopener noreferrer nofollow">{s.label || s.url}</a>
                       {host(s.url) && <span> · {host(s.url)}</span>}
                     </li>
                   ))}
@@ -190,7 +192,7 @@ export function BlogPostV2({ post, related }: { post: BlogPostV2Data; related: B
                         {f.question}
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                       </summary>
-                      <div className="ans" dangerouslySetInnerHTML={{ __html: f.answer }} />
+                      <div className="ans" dangerouslySetInnerHTML={{ __html: cleanBodyLinks(f.answer) }} />
                     </details>
                   ))}
                 </div>

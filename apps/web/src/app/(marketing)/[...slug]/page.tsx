@@ -1,4 +1,5 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { ownPathFromBrokenUrl } from '@/lib/clean-href'
 import { ContentPage } from '@/components/marketing/content-page'
 import { pageMetadata } from '@/lib/page-meta'
 import { JsonLd } from '@/components/json-ld'
@@ -36,6 +37,7 @@ function prettify(slug: string[]) {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params
+  if (ownPathFromBrokenUrl(slug)) return {}
   const path = '/' + slug.join('/')
   const page = await fetchPage(path)
   return pageMetadata(path, {
@@ -51,6 +53,9 @@ export default async function CmsPage(
   },
 ) {
   const { slug } = await params
+  // Old broken links such as /collection/- https:/www.carestreamai.com/blog/x land here: send them to the page they meant.
+  const meant = ownPathFromBrokenUrl(slug)
+  if (meant) permanentRedirect(meant)
   const path = '/' + slug.join('/')
   const page = await fetchPage(path)
 

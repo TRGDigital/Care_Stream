@@ -1,3 +1,4 @@
+import { cleanHref } from '@/lib/clean-href'
 import Link from 'next/link'
 import { CollectionIntro } from './collection-intro'
 import { AddToBasket, SavePolicy, BasketPill } from './policy-basket'
@@ -113,7 +114,7 @@ export function CollectionPageV2({ c, s, siblings = [], related = null }: {
           </div>
           {links.length > 0 && (
             <div className="cllinkrow">
-              {links.map(l => <Link href={l.url} key={l.url}>{l.label}</Link>)}
+              {links.map(l => <Link href={cleanHref(l.url)} key={l.url}>{l.label}</Link>)}
             </div>
           )}
         </div>

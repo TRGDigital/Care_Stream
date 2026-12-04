@@ -1,3 +1,4 @@
+import { cleanBodyLinks } from '@/lib/clean-href'
 import { ChevronDown } from 'lucide-react'
 
 interface Faq { question: string; answer: string }
@@ -18,7 +19,7 @@ export function BlogFaqs({ faqs }: { faqs: Faq[] }) {
             </summary>
             <div
               className="border-t border-gray-100 px-5 py-4 text-sm leading-relaxed text-neutral-mid"
-              dangerouslySetInnerHTML={{ __html: f.answer }}
+              dangerouslySetInnerHTML={{ __html: cleanBodyLinks(f.answer) }}
             />
           </details>
         ))}

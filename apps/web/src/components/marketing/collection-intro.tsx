@@ -10,6 +10,7 @@
 // text already fits, so a two-line intro does not get a pointless control.
 
 import { useEffect, useRef, useState } from 'react'
+import { cleanBodyLinks } from '@/lib/clean-href'
 import { ChevronDown } from 'lucide-react'
 
 // `variant="theme"` renders the rebuilt page's markup: the theme clamps with a `data-clamped`
@@ -30,7 +31,7 @@ export function CollectionIntro({ html, variant = 'default' }: {
   if (variant === 'theme') {
     return (
       <div className="clintro" {...(open ? {} : { 'data-clamped': '' })}>
-        <div className="lede" ref={ref} dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="lede" ref={ref} dangerouslySetInnerHTML={{ __html: cleanBodyLinks(html) }} />
         {needsToggle && (
           <button className="clmore" type="button" onClick={() => setOpen(o => !o)}>
             {open ? 'Show less' : 'Read more'}
@@ -46,7 +47,7 @@ export function CollectionIntro({ html, variant = 'default' }: {
       <div
         ref={ref}
         className={`prose prose-lg max-w-none text-neutral-mid prose-a:text-teal ${open ? '' : 'line-clamp-2'}`}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={{ __html: cleanBodyLinks(html) }}
       />
       {needsToggle && (
         <button type="button" onClick={() => setOpen(o => !o)}

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { notFound } from 'next/navigation'
 import { JsonLd } from '@/components/json-ld'
 import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
-import { faqPageSchema, serviceSchema, SITE_URL } from '@/lib/schema'
+import { faqPageSchema, serviceSchema, webPageSchema, SITE_URL } from '@/lib/schema'
 import { DEFAULT_OG_IMAGE, absoluteImage } from '@/lib/page-meta'
 import { heroImageFor } from '@/lib/hero-images'
 import { previewParam } from '@/lib/preview'
@@ -30,6 +30,7 @@ interface FeaturePage {
   og_image_url: string | null
   content: FeaturePageContent
   faqs: Faq[]
+  updated_at?: string | null      // the platform's own last edit date: a real date, used for dateModified
 }
 
 async function getFeaturePage(slug: string): Promise<FeaturePage | null> {
@@ -51,14 +52,15 @@ async function getFeaturePage(slug: string): Promise<FeaturePage | null> {
  *  The rebuilt branches returned early without it, so going live with batch 1 quietly removed
  *  both from 44 feature pages. The current page emitted FAQPage twice (here and again inside
  *  HomeFaq); the rebuilt page emits it once, which is what Google expects. */
-function FeatureStructuredData({ slug, title, description, faqs }: {
-  slug: string; title: string; description?: string | null
+function FeatureStructuredData({ slug, title, description, faqs, updatedAt }: {
+  slug: string; title: string; description?: string | null; updatedAt?: string | null
   faqs: Array<{ question?: string | null; answer?: string | null }>
 }) {
   const shown = faqs.filter((f): f is { question: string; answer: string } =>
     Boolean(f?.question && f?.answer))
   return (
     <>
+      <JsonLd data={webPageSchema({ url: `${SITE_URL}/features/${slug}`, name: title, description, dateModified: updatedAt })} />
       <JsonLd data={serviceSchema({
         name: title,
         description: description || `${title}, part of the CareStreamAI compliance platform for UK care providers.`,
@@ -147,7 +149,7 @@ async function DbFeaturePageBody(
   if (await isV2('web-chat', sp) && slug === 'web-chat-interface') {
     return (
       <>
-        <FeatureStructuredData slug={slug} title={fp.title} description={fp.meta_description}
+        <FeatureStructuredData slug={slug} title={fp.title} description={fp.meta_description} updatedAt={fp.updated_at}
                                faqs={Array.isArray(fp.faqs) ? fp.faqs : []} />
         <WebChatPageV2 page={{
           title: fp.title,
@@ -170,7 +172,7 @@ async function DbFeaturePageBody(
       : children.flatMap(c => (Array.isArray(c!.faqs) ? c!.faqs : []))
     return (
       <>
-      <FeatureStructuredData slug={slug} title={fp.title} description={fp.meta_description}
+      <FeatureStructuredData slug={slug} title={fp.title} description={fp.meta_description} updatedAt={fp.updated_at}
                              faqs={shownFaqs} />
       <FeaturePageV2 page={{
         slug,

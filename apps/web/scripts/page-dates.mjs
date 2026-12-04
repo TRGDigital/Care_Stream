@@ -11,11 +11,14 @@ const range = (file) => {
   const lines = git('log', '--follow', '--format=%aI', '--', file).split('\n').filter(Boolean)
   return lines.length ? { published: lines[lines.length - 1].slice(0, 10), modified: lines[0].slice(0, 10) } : null
 }
-const out = { generated: new Date().toISOString().slice(0, 10), note: 'From git history: first commit that added the file, latest commit that touched it.', scenarios: {}, 'cqc-well-led': {} }
+const out = { generated: new Date().toISOString().slice(0, 10), note: 'From git history: first commit that added the file, latest commit that touched it.', scenarios: {}, 'cqc-well-led': {}, 'care-audits': {} }
 for (const f of readdirSync(join(WEB, 'src/data/scenarios')).filter(f => f.endsWith('.json'))) {
   const r = range(join(WEB, 'src/data/scenarios', f)); if (r) out.scenarios[f.replace(/\.json$/, '')] = r
 }
+for (const f of readdirSync(join(WEB, 'src/lib/audit-pages')).filter(f => f.endsWith('.ts') && f !== 'index.ts' && !f.startsWith('_'))) {
+  const r = range(join(WEB, 'src/lib/audit-pages', f)); if (r) out['care-audits'][f.replace(/\.ts$/, '')] = r      // each audit's data file is named by its slug
+}
 const wl = range(join(WEB, 'src/lib/well-led-pages.ts'))      // both Well-led pages are defined in this one file, so they share its dates
-if (wl) for (const slug of ['governance', 'learning', 'inclusion', 'direction']) out['cqc-well-led'][slug] = wl
+if (wl) for (const slug of ['index', 'governance', 'learning', 'inclusion', 'direction']) out['cqc-well-led'][slug] = wl      // 'index' is the /cqc-well-led overview page
 writeFileSync(join(WEB, 'src/data/page-dates.json'), JSON.stringify(out, null, 2) + '\n')
-console.log('scenarios with dates:', Object.keys(out.scenarios).length, '| cqc-well-led:', Object.keys(out['cqc-well-led']).length)
+console.log('scenarios with dates:', Object.keys(out.scenarios).length, '| cqc-well-led:', Object.keys(out['cqc-well-led']).length, '| care-audits:', Object.keys(out['care-audits']).length)

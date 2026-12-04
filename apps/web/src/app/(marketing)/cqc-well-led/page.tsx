@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { JsonLd } from '@/components/json-ld'
 import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
-import { faqPageSchema, SITE_URL } from '@/lib/schema'
+import { faqPageSchema, webPageSchema, SITE_URL } from '@/lib/schema'
+import { pageDates } from '@/lib/page-dates'
 import { CQC_WELL_LED_URL, STATEMENTS, PRODUCTS, HUB_PATH } from '@/lib/well-led'
 import '@/components/marketing/user-case-page.css'
 import '@/components/marketing/scenario-page.css'
@@ -46,6 +47,7 @@ export default function CqcWellLedPage() {
   return (
     <>
       <PageBreadcrumbJsonLd trail={[{ name: 'CQC Well-led', path: '/cqc-well-led' }]} />
+      <JsonLd data={webPageSchema({ url: `${SITE_URL}/cqc-well-led`, name: 'CQC Well-led', datePublished: pageDates('cqc-well-led', 'index').published, dateModified: pageDates('cqc-well-led', 'index').modified })} />
       <JsonLd data={faqPageSchema(FAQS.map(f => ({ question: f.q, answer: f.a })))} />
       <div className="ucpage scn">
         <section className="uc-hero">

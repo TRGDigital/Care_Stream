@@ -12,9 +12,10 @@ export const scenariosAdminRouter = Router()
 
 // GET /public/scenarios: published pages in full (the web app merges them with the repository ones). Cached for a minute.
 publicScenariosRouter.get('/', async (_req: Request, res: Response) => {
-  const rows = await (prisma as any).scenarioPage.findMany({ where: { status: 'published' }, orderBy: [{ sort_order: 'asc' }, { slug: 'asc' }], select: { data: true, status: true, sort_order: true } })
+  const rows = await (prisma as any).scenarioPage.findMany({ where: { status: 'published' }, orderBy: [{ sort_order: 'asc' }, { slug: 'asc' }], select: { data: true, status: true, sort_order: true, published_at: true, updated_at: true } })
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=120')
-  ok(res, { scenarios: rows.map((r: any) => ({ ...r.data, status: 'published', order: r.sort_order })) })
+  // published_at and updated_at are the platform's own dates (set when the page is published and when it is edited): the web app uses them as datePublished and dateModified.
+  ok(res, { scenarios: rows.map((r: any) => ({ ...r.data, status: 'published', order: r.sort_order, published_at: r.published_at, updated_at: r.updated_at })) })
 })
 
 scenariosAdminRouter.use(requirePlatformAdmin)

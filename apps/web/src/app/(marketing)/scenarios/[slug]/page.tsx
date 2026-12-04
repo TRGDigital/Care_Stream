@@ -40,7 +40,10 @@ export default async function ScenarioRoute({ params }: { params: Promise<{ slug
   if (!s) notFound()
   const readNext = await getScenarioReadNext(s.read_next)
   const faqs = s.faqs.groups.flatMap(g => g.items).map(f => ({ question: f.q, answer: plainText(f.a) }))
-  const dates = pageDates('scenarios', slug)         // real dates from git history; none for a page published from the platform after the last update of the file
+  // Real dates only: the platform's own publish and edit dates for a database page (it wins over a repository page with the same slug), otherwise git history for a repository page.
+  const dates = (s.published_at || s.updated_at)
+    ? { published: (s.published_at ?? s.updated_at ?? undefined)?.slice(0, 10), modified: (s.updated_at ?? s.published_at ?? undefined)?.slice(0, 10) }
+    : pageDates('scenarios', slug)
   return (
     <>
       <JsonLd data={articleSchema({ type: 'Article', title: plainText(s.title), description: s.meta_description, section: 'Scenarios', url: `${SITE_URL}/scenarios/${slug}`,

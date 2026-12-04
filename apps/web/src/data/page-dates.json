@@ -456,6 +456,10 @@
     }
   },
   "cqc-well-led": {
+    "index": {
+      "published": "2026-11-27",
+      "modified": "2026-11-27"
+    },
     "governance": {
       "published": "2026-11-27",
       "modified": "2026-11-27"
@@ -471,6 +475,504 @@
     "direction": {
       "published": "2026-11-27",
       "modified": "2026-11-27"
+    }
+  },
+  "care-audits": {
+    "accident-and-incident-book-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "antimicrobial-prescribing": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "bed-rails-mattress-safety": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "bereavement-family-support": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "body-map-injury-recording": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "business-continuity-emergency-cover": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "call-bell-response": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "care-package-start-up-initial-assessment": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "care-plan-review-and-update": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "care-plan-risk-assessment": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "care-worker-spot-check": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "chaperone-intimate-examination": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "client-money-shopping-gifts": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "client-review-call-satisfaction": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "clinical-equipment-servicing-validation": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "clinical-record-keeping": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "complaints-and-concerns": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "consent-information-sharing": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "controlled-drugs": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "coshh-compliance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "cqc-mock-inspection": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "daily-care-notes-visit-record": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "daily-medication-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dementia-care-environment": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dental-decontamination-htm-01-05": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dental-radiography-irmer": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dental-waterline-legionella": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "detox-withdrawal-monitoring": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dignity-and-respect": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "discharge-transition-aftercare": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "dnacpr-advance-care-planning": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "duty-of-candour-notifications": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "end-of-life-care-at-home": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "end-of-life-care-pathway": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "extra-care-scheme-quality": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "falls-emergency-response-in-the-home": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "falls-prevention-and-post-fall-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "finance-money-handling": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "fire-drill-record-form": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "fire-marshall-checklist": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "fluid-intake-and-hydration": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "gdpr-audit-checklist": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "gp-repeat-prescribing-medication-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "gp-test-results-referral-tracking": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "hand-hygiene-observation": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "health-action-plan-health-access": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "health-and-safety": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "hoist-sling-loler": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "home-care-complaints-compliments": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "home-care-infection-ppe": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "home-care-infection-prevention-and-control": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "home-care-mock-inspection": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "home-care-supervision-appraisal-competence": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "home-environment-client-risk": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "hospice-quality-self-assessment": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "hr-staff-files": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "infection-control": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "key-safe-access-no-reply": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "kitchen-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "late-missed-visit-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "laundry": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "ligature-environmental-risk": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "live-in-placement-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "lone-working-safety": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "mar-chart-audit-home-care": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "mealtime-experience": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "medical-emergencies-resuscitation-readiness": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "medical-gases-oxygen-safety": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "medication-competency-assessment": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "medication-support-level-administration": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "medicines-management": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "mental-capacity-consent-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "mental-capacity-consent-in-the-home": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "mha-legal-compliance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "missing-from-care-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "monthly-governance-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "moving-handling-in-the-home": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "night-shift-walkround": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "nutrition-hydration-meal-preparation-visit": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "observation-engagement-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "on-call-out-of-hours-response": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "opioid-substitution-takehome-naloxone": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "patient-access-disability-access": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "person-centred-outcomes-community": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "physical-health-metabolic-monitoring": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "physical-restraint-sanctions-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "positive-behaviour-support-restrictive-practice": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "premises-and-maintenance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "pressure-area-skin-care-in-the-home": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "pressure-care-and-skin-integrity": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "psychotropic-medication-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "quality-assurance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "rapid-tranquillisation-monitoring": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "recruitment-dbs-induction-new-care-workers": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "regulation-44-visit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "regulation-45-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "resident-bedroom-audit": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "resident-bedrooms": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "resident-feedback-round": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "resident-of-the-day": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "restraint-seclusion-incident-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "risk-assessment-safety-planning": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "rota-continuity-travel-time": {
+      "published": "2026-11-23",
+      "modified": "2026-11-23"
+    },
+    "rsrcrc-self-assessment": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "safeguarding-log-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "self-administration-of-medicines": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "shared-lives-carer-household-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "shared-lives-matching-placement-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "sharps-inoculation-clinical-waste": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "single-assessment-framework-review": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "slugs": {
+      "published": "2026-11-14",
+      "modified": "2026-11-23"
+    },
+    "staff-competency-observation": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "staff-supervision-appraisal": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "staff-training-and-compliance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "support-plan-personal-file": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "supported-living-property-tenancy": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "syringe-driver-anticipatory-medicines": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "training-matrix-compliance": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "types": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "vaccine-medicines-fridge-cold-chain": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "water-safety-and-legionella": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "weekly-medication-stock-and-storage": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "weight-monitoring-malnutrition": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
+    },
+    "who-surgical-safety-checklist": {
+      "published": "2026-11-14",
+      "modified": "2026-11-14"
     }
   }
 }

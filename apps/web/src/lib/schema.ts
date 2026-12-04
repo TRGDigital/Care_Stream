@@ -225,6 +225,25 @@ export function howToSchema(opts: { name: string; description: string; path: str
 
 // A help / guide article. url is optional (the shared HelpArticle component doesn't know its route);
 // headline + section + publisher are enough to be a valid, useful Article.
+// A typed WebPage with machine-readable dates, for pages that are not articles (feature, collection and audit pages). It describes the page itself and
+// links it to the site and publisher; the page's real subject (Service, ItemList, HowTo) stays in its own entity. Dates are only ever real ones, and a
+// date that is not known is left out rather than guessed.
+export function webPageSchema(opts: { url: string; name: string; description?: string | null; datePublished?: string | null; dateModified?: string | null; type?: 'WebPage' | 'CollectionPage' }) {
+  return {
+    '@context':   'https://schema.org',
+    '@type':      opts.type ?? 'WebPage',
+    '@id':        `${opts.url}#webpage`,
+    url:          opts.url,
+    name:         opts.name,
+    ...(opts.description ? { description: opts.description } : {}),
+    ...(opts.datePublished ? { datePublished: opts.datePublished.slice(0, 10) } : {}),
+    ...(opts.dateModified ? { dateModified: opts.dateModified.slice(0, 10) } : {}),
+    isPartOf:     { '@id': SITE_ID },
+    publisher:    { '@id': ORG_ID },
+    inLanguage:   'en-GB',
+  }
+}
+
 export function articleSchema(opts: {
   title: string; description: string; section?: string; url?: string
   type?: 'Article' | 'TechArticle'; datePublished?: string; dateModified?: string; image?: string

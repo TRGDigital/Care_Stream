@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 import { BlogFaqs } from '@/components/marketing/blog-faqs'
 import { JsonLd } from '@/components/json-ld'
 import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
-import { faqPageSchema, itemListSchema, SITE_URL } from '@/lib/schema'
+import { faqPageSchema, itemListSchema, webPageSchema, SITE_URL } from '@/lib/schema'
 import { CollectionIntro } from '@/components/marketing/collection-intro'
 import { CollectionPageV2 } from '@/components/marketing/collection-page-v2'
 import { getContentSlots, makeSlot } from '@/lib/page-slots'
@@ -59,6 +59,7 @@ interface Collection {
   body: string
   links: CollectionLink[]
   faqs: Faq[]
+  updated_at?: string | null      // the platform's own last edit date: a real date, used for dateModified
   topic_cluster?: string | null
   products: CollectionProduct[]
 }
@@ -186,6 +187,7 @@ async function CollectionPageBody(
     const slots = await getContentSlots('/collection')
     return (
       <>
+        <JsonLd data={webPageSchema({ type: 'CollectionPage', url: `${SITE_URL}/collection/${slug}`, name: c.title, description: c.meta_description, dateModified: c.updated_at })} />
         {listJson.numberOfItems > 0 && <JsonLd data={listJson} />}
         {Array.isArray(c.faqs) && c.faqs.length > 0
           && <JsonLd data={faqPageSchema(c.faqs.filter(f => f.question && f.answer))} />}
@@ -202,6 +204,7 @@ async function CollectionPageBody(
 
   return (
     <>
+      <JsonLd data={webPageSchema({ type: 'CollectionPage', url: `${SITE_URL}/collection/${slug}`, name: c.title, description: c.meta_description, dateModified: c.updated_at })} />
       {listJson.numberOfItems > 0 && <JsonLd data={listJson} />}
       {faqs.length > 0 && <JsonLd data={faqPageSchema(faqs)} />}
 

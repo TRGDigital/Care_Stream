@@ -3,7 +3,7 @@ import dates from '@/data/page-dates.json'
 export interface PageDates { published?: string; modified?: string }
 
 // Real dates from git history (see scripts/page-dates.mjs). Returns nothing for a page without a recorded date: no date is ever guessed.
-export function pageDates(kind: 'scenarios' | 'cqc-well-led', slug: string): PageDates {
+export function pageDates(kind: 'scenarios' | 'cqc-well-led' | 'care-audits', slug: string): PageDates {
   const d = (dates as any)[kind]?.[slug]
   return d ? { published: d.published, modified: d.modified } : {}
 }

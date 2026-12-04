@@ -16,6 +16,8 @@ export interface Scenario {
   slug: string
   status: 'draft' | 'published'
   order: number
+  published_at?: string | null     // database pages only: the platform's own publish and edit dates
+  updated_at?: string | null
   title: string               // H1, may contain <em>
   meta_title: string
   meta_description: string

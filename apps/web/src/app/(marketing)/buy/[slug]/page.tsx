@@ -179,7 +179,7 @@ export default async function BuyPage(
             {related.map((r) => (
               <Link
                 key={r.slug}
-                href={`/buy/${r.slug}`}
+                href={isFreeCpd(r) ? `/staff-training/${r.slug}` : `/buy/${r.slug}`}     // a free CPD course's /buy/ page redirects to sign up, so link to the course page
                 className="group flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-5 transition-colors hover:border-teal"
               >
                 <span>

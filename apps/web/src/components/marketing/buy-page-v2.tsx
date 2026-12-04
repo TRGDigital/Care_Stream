@@ -1,3 +1,4 @@
+import { isFreeCpd } from '@/lib/free-cpd'
 import Link from 'next/link'
 import { SiteImage } from '@/components/site-image'
 import { careSetting } from '@/lib/care-setting'
@@ -45,7 +46,7 @@ export interface BuyModule {
   pass_mark?: number | null
 }
 
-export interface BuyRelated { slug: string; title: string; group_label?: string | null }
+export interface BuyRelated { slug: string; title: string; group_label?: string | null; cpd_accredited?: boolean }
 
 const Tick = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
@@ -395,7 +396,7 @@ export function BuyPageV2({ module: m, unitPence, related, apiUrl }: {
                 <p className="intro">Same price, same terms, no subscription needed.</p>
                 <div className="byother">
                   {related.map(r => (
-                    <Link href={`/buy/${r.slug}`} key={r.slug}>
+                    <Link href={isFreeCpd(r) ? `/staff-training/${r.slug}` : `/buy/${r.slug}`} key={r.slug}>
                       <span>
                         {r.group_label && <span className="grp">{r.group_label}</span>}
                         <b>{r.title}</b>

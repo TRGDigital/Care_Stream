@@ -11,7 +11,7 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'
 
-export type ModuleLink = { slug: string; title: string; group_key: string; group_label?: string }
+export type ModuleLink = { slug: string; title: string; group_key: string; group_label?: string; cpd_accredited?: boolean }
 
 // The full, stable-ordered module catalogue used to compute related links.
 export async function fetchModules(): Promise<ModuleLink[]> {
@@ -19,11 +19,11 @@ export async function fetchModules(): Promise<ModuleLink[]> {
     const res = await fetch(`${API_URL}/public/training/standard-modules`, { next: { revalidate: 900 } })
     if (!res.ok) return []
     const body = await res.json()
-    const topics = (body?.data?.topics ?? []) as Array<{ slug: string; title: string; group_key: string }>
+    const topics = (body?.data?.topics ?? []) as Array<{ slug: string; title: string; group_key: string; cpd_accredited?: boolean }>
     const groups = (body?.data?.groups ?? {}) as Record<string, string>
     return topics
       .filter((t) => t.slug)
-      .map((t) => ({ slug: t.slug, title: t.title, group_key: t.group_key, group_label: groups[t.group_key] }))
+      .map((t) => ({ slug: t.slug, title: t.title, group_key: t.group_key, group_label: groups[t.group_key], cpd_accredited: !!t.cpd_accredited }))
   } catch {
     return []
   }

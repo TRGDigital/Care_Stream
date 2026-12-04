@@ -1181,6 +1181,7 @@ model ExitPopupEvent {
   device     String   @default("desktop")
   trigger    String   @default("mouse")
   secs       Int      @default(0)
+  detail     String   @default("")   // field names reached or filled and a status word, never what was typed
   internal   Boolean  @default(false)
   created_at DateTime @default(now())
 

@@ -15,6 +15,7 @@ type Stats = {
   totals: { shown: number; engaged: number; submitted: number; closed: number; today: number; d7: number; d30: number; engage_rate: number; submit_rate: number; close_rate: number; avg_secs: number }
   demo_requests: { total: number; d30: number }
   internal_events: number
+  progress: { typed: number; typed_no_demo: number; with_detail: number; stopped_at: Array<{ field: string; visitors: number }>; filled: Array<{ field: string; visitors: number }>; blocked_by_browser: Array<{ field: string; visitors: number }>; blocked_total: number; send_failed: number; focused_only_old: number }
   by_trigger: Row[]; by_device: Row[]; by_topic: Row[]; by_page: Row[]
   by_day: Array<{ day: string; shown: number; submitted: number }>
   recent: Array<{ at: string; page: string; topic: string; device: string; trigger: string; secs: number; outcome: string }>
@@ -66,11 +67,29 @@ export default function ExitPopupPage() {
             <Card label="Shown, last 7 days" value={d.totals.d7} />
             <Card label="Shown, last 30 days" value={d.totals.d30} />
             <Card label="Shown, last 90 days" value={d.totals.shown} />
-            <Card label="Started the form" value={`${d.totals.engage_rate}%`} sub={`${d.totals.engaged} visitors`} />
+            <Card label="Typed in the form" value={`${d.totals.engage_rate}%`} sub={`${d.totals.engaged} visitors typed at least one letter`} />
             <Card label="Asked for a demo" value={d.totals.submitted} sub={`${d.totals.submit_rate}% of those shown`} />
             <Card label="Closed it" value={`${d.totals.close_rate}%`} sub={`${d.totals.closed} visitors`} />
             <Card label="Demo requests received" value={d.demo_requests.total} sub={`${d.demo_requests.d30} in the last 30 days (the real leads)`} />
           </div>
+
+          <section className="rounded-2xl border border-gray-100 bg-white p-5">
+            <h2 className="text-lg font-bold text-neutral-dark">Where people stop</h2>
+            <p className="mt-1 text-sm text-neutral-mid">Counted from 4 Dec 2026. Only field names are recorded, never what someone typed. The old "started the form" figure ({d.progress.focused_only_old} events) counted the first field being focused automatically when the popup opened, so it is no longer used.</p>
+            <div className="mt-4 grid gap-6 md:grid-cols-3">
+              {[
+                { t: 'Last field they were in (typed, no demo)', rows: d.progress.stopped_at, note: `${d.progress.with_detail} of ${d.progress.typed_no_demo} told us (the rest left the page without closing it)` },
+                { t: 'Fields filled in by the time they left', rows: d.progress.filled, note: 'Visitors with that field filled, of everyone shown' },
+                { t: 'Stopped by the form itself', rows: [...d.progress.blocked_by_browser, { field: 'send failed', visitors: d.progress.send_failed }], note: 'The browser refused to submit (that field was empty or wrong), or sending the request failed' },
+              ].map(b => (
+                <div key={b.t}>
+                  <h3 className="text-sm font-semibold text-neutral-dark">{b.t}</h3>
+                  <table className="mt-2 w-full text-sm"><tbody>{b.rows.map(r => <tr key={r.field} className="border-t border-gray-100"><td className="py-1.5 capitalize">{r.field}</td><td className="text-right font-semibold">{r.visitors}</td></tr>)}</tbody></table>
+                  <p className="mt-1 text-xs text-neutral-mid">{b.note}</p>
+                </div>
+              ))}
+            </div>
+          </section>
 
           <section className="rounded-2xl border border-gray-100 bg-white p-5">
             <h2 className="text-lg font-bold text-neutral-dark">Last 30 days</h2>

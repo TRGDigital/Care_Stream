@@ -26,11 +26,13 @@ function sid(): string {
   if (!visitId) { visitId = Array.from(crypto.getRandomValues(new Uint8Array(10))).map(b => (b % 36).toString(36)).join(''); try { sessionStorage.setItem('cs-wl-sid', visitId) } catch { /* blocked */ } }
   return visitId
 }
-function track(event: 'shown' | 'engaged' | 'closed' | 'submitted', o: { page: string; topic: string; trigger: 'mouse' | 'scroll'; secs: number }) {
+// 'engaged' (any focus in the form) is no longer sent: the first field is focused automatically, so it counted nearly everyone. 'typed' is the first real keystroke; 'invalid' is the browser blocking a submit; 'error' is the send failing.
+// detail is only ever field NAMES (name, email, organisation, phone) and a status word, never what was typed.
+function track(event: 'shown' | 'typed' | 'invalid' | 'error' | 'closed' | 'submitted', o: { page: string; topic: string; trigger: 'mouse' | 'scroll'; secs: number }, detail = '') {
   try {
     fetch(`${API_URL}/public/exit-popup/event`, {
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event, sid: sid(), page: o.page, topic: o.topic, device: isMobile() ? 'phone' : 'desktop', trigger: o.trigger, secs: o.secs }),
+      body: JSON.stringify({ event, sid: sid(), page: o.page, topic: o.topic, device: isMobile() ? 'phone' : 'desktop', trigger: o.trigger, secs: o.secs, ...(detail ? { detail } : {}) }),
     }).catch(() => undefined)
   } catch { /* tracking is never in the way */ }
 }
@@ -86,10 +88,15 @@ export function WellLedExit() {
   const trig = useRef<'mouse' | 'scroll'>('mouse')       // what opened it, for the numbers
   const mounted = useRef(Date.now())
   const real = useRef(false)                              // opened by a real exit (not the ?exitpopup=1 preview): only those are counted
-  const engagedSent = useRef(false)
+  const engagedSent = useRef(false)                       // first real keystroke already reported for this opening
+  const invalidSent = useRef(false)
+  const lastField = useRef('')                            // the field the visitor was last in
+  const vRef = useRef<Values>({ name: '', email: '', organisation: '', phone: '' })
+  vRef.current = v
   const latest = useRef({ page: pathname, topic })
   latest.current = { page: pathname, topic }
   const doneRef = useRef(false)                            // a demo was requested: closing afterwards is not a dismissal
+  const progress = () => `filled:${(['name', 'email', 'organisation', 'phone'] as const).filter(k => vRef.current[k].trim()).join('+') || 'none'};last:${lastField.current || 'none'}`
   const ctx = () => ({ ...latest.current, trigger: trig.current, secs: Math.round((Date.now() - mounted.current) / 1000) })
 
   const show = useCallback((how: 'mouse' | 'scroll') => {
@@ -98,7 +105,7 @@ export function WellLedExit() {
     sess('cs-cap-exit', true)     // the email capture exit stays away for this visit
     sess('cs-exitq', true)
     store.set(false)
-    trig.current = how; real.current = true; engagedSent.current = false; doneRef.current = false
+    trig.current = how; real.current = true; engagedSent.current = false; invalidSent.current = false; lastField.current = ''; doneRef.current = false
     setOpen(true)
     track('shown', ctx())
   }, [])
@@ -158,7 +165,7 @@ export function WellLedExit() {
   }, [eligible, pathname])
 
   const close = useCallback(() => {
-    if (real.current && !doneRef.current) { track('closed', ctx()); real.current = false }   // once per opening
+    if (real.current && !doneRef.current) { track('closed', ctx(), progress()); real.current = false }   // once per opening
     setOpen(false)
   }, [])
 
@@ -193,10 +200,10 @@ export function WellLedExit() {
           message: `Asked for a demo from the CQC Well-led exit popup on ${pathname} (${st.cqcName}).`,
         }),
       })
-      if (!res.ok) throw new Error('failed')
+      if (!res.ok) { if (real.current) track('error', ctx(), `${progress()};status:${res.status}`); throw new Error('failed') }
       store.set(true)
       doneRef.current = true
-      if (real.current) track('submitted', ctx())
+      if (real.current) track('submitted', ctx(), progress())
       setDone(true)
     } catch {
       setError('Something went wrong. Please try again, or email hello@carestreamai.com.')
@@ -233,7 +240,7 @@ export function WellLedExit() {
             </span>
             <h2 id="wlx-h" className="mt-3 pr-8 text-2xl font-extrabold leading-tight text-neutral-dark">Before you go: can you show CQC you are well led?</h2>
             <p className="mt-2 text-sm leading-relaxed text-neutral-mid">See how CareStream builds your Well-led evidence in a 30 minute walkthrough, using your own policies. No pressure, just the product.</p>
-            <form onSubmit={submit} onFocus={() => { if (real.current && !engagedSent.current) { engagedSent.current = true; track('engaged', ctx()) } }} className="mt-5 space-y-3">
+            <form onSubmit={submit} onFocus={e => { lastField.current = (e.target as unknown as HTMLInputElement).name || lastField.current }} onInput={e => { lastField.current = (e.target as unknown as HTMLInputElement).name || lastField.current; if (real.current && !engagedSent.current) { engagedSent.current = true; track('typed', ctx(), `first:${lastField.current}`) } }} onInvalidCapture={e => { if (real.current && !invalidSent.current) { invalidSent.current = true; track('invalid', ctx(), `field:${(e.target as unknown as HTMLInputElement).name || 'unknown'};${progress()}`) } }} className="mt-5 space-y-3">
               <input ref={firstRef} className={input} name="name" type="text" required autoComplete="name" placeholder="Full name" aria-label="Full name" value={v.name} onChange={e => setV({ ...v, name: e.target.value })} />
               <input className={input} name="email" type="email" required autoComplete="email" placeholder="Work email" aria-label="Work email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} />
               <input className={input} name="organisation" type="text" required autoComplete="organization" placeholder="Your care service" aria-label="Your care service" value={v.organisation} onChange={e => setV({ ...v, organisation: e.target.value })} />

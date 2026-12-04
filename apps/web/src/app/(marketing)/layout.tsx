@@ -2,7 +2,7 @@ import { MarketingNav } from '@/components/marketing/nav'
 import { MarketingFooter } from '@/components/marketing/footer'
 import { AltMapProvider } from '@/components/alt-map-provider'
 import { getSiteAltMap } from '@/lib/image-alts'
-import { BreadcrumbsJsonLd } from '@/components/breadcrumbs-json-ld'
+import { BreadcrumbsJsonLd, BreadcrumbsNav } from '@/components/breadcrumbs-json-ld'
 import { MarketingAgentTools } from '@/components/agent/marketing-agent-tools'
 import { PopEmbed } from '@/components/marketing/pop-embed'
 import { WebsiteChat } from '@/components/marketing/website-chat'
@@ -33,7 +33,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <PopEmbed />
       <div className="flex min-h-screen flex-col">
         <MarketingNav />
-        <main className="flex-1">{children}</main>
+        <main className="flex-1"><BreadcrumbsNav />{children}</main>
         <WellLedBanner />
         <WellLedExit />
         <FunnelInsightsTracker />

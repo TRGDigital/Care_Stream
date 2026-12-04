@@ -105,3 +105,6 @@ html.ppc-strip .site-foot .fbuilt{display:none !important}
 .sn-ticks li{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .sn-ticks svg{width:13px;height:13px;color:#1F8A5B;flex:0 0 auto}
 .t1bar-price .sn-plusvat{font-size:.85rem}
+
+/* The breadcrumb line is not shown to Google Ads visitors, who get the stripped page. */
+html.ppc-strip .cs-crumbs { display: none; }

@@ -1,6 +1,7 @@
 import { JsonLd } from '@/components/json-ld'
 import { ServicePageV2, type ServiceBlock, type ServiceItem, type ServicePage, type ServicePart } from '@/components/marketing/service-page-v2'
-import { faqPageSchema, howToSchema, breadcrumbSchema } from '@/lib/schema'
+import { faqPageSchema, howToSchema } from '@/lib/schema'
+import { PageBreadcrumbJsonLd } from '@/components/page-breadcrumb-json-ld'
 import { getSitePageContent } from '@/lib/site-page-content'
 import { AuditMockup } from '@/components/marketing/audit-mockup'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
@@ -88,7 +89,7 @@ export async function AuditProductPage({ page: p }: { page: AuditPageData }) {
 
   return (
     <>
-      <JsonLd data={breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Care audits', path: '/care-audits' }, { name: p.name, path }])} />
+      <PageBreadcrumbJsonLd trail={[{ name: 'Care audits', path: '/care-audits' }, { name: p.name, path }]} />
       <JsonLd data={howToSchema({ name: `How to run the ${p.name}`, description: p.description, path, steps: p.steps })} />
       <JsonLd data={faqPageSchema(faqs)} />
       <ServicePageV2 page={record} faqs={faqs} heroVisual={<AuditMockup page={p} />} />

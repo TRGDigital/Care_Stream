@@ -55,6 +55,7 @@ import { supportChatRouter, supportChatAdminRouter } from './routes/support-chat
 import { dataSourcesAdminRouter, dataSourcesFiguresRouter } from './routes/data-sources'
 import { supportRequestsRouter } from './routes/support-requests'
 import { publicBlogRouter } from './routes/blog-public'
+import { deskRouter } from './routes/desk-live'
 import { publicUserCasesRouter } from './routes/user-cases-public'
 import { publicServicePagesRouter } from './routes/service-pages-public'
 import { publicSettingPagesRouter, settingPagesAdminRouter } from './routes/setting-pages'
@@ -217,6 +218,8 @@ app.use('/onboarding', onboardingPublicRouter)
 app.use('/public/page-visit', siteVisitsRouter)
 app.use('/public/page-count', siteCountRouter)
 app.use('/public/blog', publicBlogRouter)
+// The Content Desk (trg-content-desk): review and publish from one place. Bearer DESK_TOKEN, separate from the routine and platform tokens. Before requireAuth, like the routines.
+app.use('/desk', deskRouter)
 app.use('/public/user-cases', publicUserCasesRouter)
 app.use('/public/scenarios', publicScenariosRouter)
 app.use('/public/service-pages', publicServicePagesRouter)

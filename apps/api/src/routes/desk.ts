@@ -1,0 +1,166 @@
+// The Content Desk API (version 1, see trg-studio/docs/desk-api.md). The Content Desk reviews drafts from every TRG site and approves them from one place; this is
+// CareStream's side of that contract, covering blog posts, scenario pages and collection pages.
+//
+//   GET  /desk/ping
+//   GET  /desk/drafts?kind=blog|scenario|collection|all&status=draft|published|all&limit=100
+//   POST /desk/publish     { kind, slug }   the same effects as publishing in /platform/blog (publication date, reindex, indexing queue)
+//   POST /desk/unpublish   { kind, slug }   back to draft
+//   POST /desk/draft       { kind: 'blog', ... }  saves a blog DRAFT through the same importer the nightly routines use (never publishes, never touches a published post)
+//
+// Authenticated with DESK_TOKEN (at least 32 characters), separate from CONTENT_ROUTINE_TOKEN and from the platform login. Nothing here deletes content.
+import { Router, Request, Response, NextFunction, json } from 'express'
+import { timingSafeEqual } from 'crypto'
+
+export interface DeskDeps {
+  prisma: any
+  siteUrl(): string
+  logPageEvent(path: string, kind: 'published' | 'refreshed', note?: string): Promise<unknown>
+  queueWebsiteReindex(path: string): Promise<unknown>
+  submitUrlsForIndexing(urls: string[], opts: Record<string, unknown>): Promise<unknown>
+  importBlogDrafts(list: any[], allowRefresh: boolean): Promise<{ created: any[]; updated: any[]; skipped: Array<{ slug: string; reason: string }> }>
+}
+
+type Kind = 'blog' | 'scenario' | 'collection'
+const KINDS: Kind[] = ['blog', 'scenario', 'collection']
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const strip = (h: string) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+/** Removes anything that could run script from HTML the Desk sends. */
+export const cleanHtml = (h: string) => String(h ?? '').replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/<(script|style|iframe|object|embed)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/javascript:/gi, '')
+const faqList = (f: any): Array<{ q: string; a: string }> => (Array.isArray(f) ? f : []).map((x: any) => ({ q: String(x?.question ?? x?.q ?? ''), a: String(x?.answer ?? x?.a ?? '') })).filter(x => x.q)
+
+export function tokenOk(header: string | undefined, want: string | undefined): boolean {
+  if (!want || want.length < 32) return false
+  const got = String(header ?? '').replace(/^Bearer\s+/i, '')
+  const a = Buffer.from(got), b = Buffer.from(want)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export function createDeskRouter(d: DeskDeps): Router {
+  const r = Router()
+  r.use(json({ limit: '2mb' }))
+  r.use((req: Request, res: Response, next: NextFunction) => {
+    const want = process.env.DESK_TOKEN
+    if (!want || want.length < 32) { res.status(503).json({ ok: false, error: 'DESK_TOKEN is not set' }); return }
+    if (!tokenOk(req.headers.authorization, want)) { res.status(401).json({ ok: false, error: 'Unauthorised' }); return }
+    next()
+  })
+
+  const live = (path: string) => `${d.siteUrl()}${path}`
+  const blogItem = (p: any) => ({
+    kind: 'blog', id: p.id, slug: p.slug, title: p.title, status: p.status === 'published' ? 'published' : 'draft',
+    primary_keyword: p.primary_keyword ?? null, secondary_keywords: p.secondary_keywords ?? [], meta_title: p.meta_title ?? '', meta_description: p.meta_description ?? '',
+    hero: p.feature_image_url ? { url: p.feature_image_url, alt: p.feature_image_alt ?? '' } : null, content_html: p.content ?? '', faqs: faqList(p.faqs),
+    created_at: p.created_at, updated_at: p.updated_at, published_at: p.publication_date ?? null, url: p.status === 'published' ? live(`/blog/${p.slug}`) : null,
+  })
+  const scenarioItem = (s: any) => {
+    const x = s.data ?? {}
+    const faqs = ((x.faqs?.groups ?? []) as any[]).flatMap(g => (g.items ?? []).map((i: any) => ({ q: String(i.q ?? ''), a: String(i.a ?? '') })))
+    return {
+      kind: 'scenario', id: s.slug, slug: s.slug, title: strip(x.title), status: s.status === 'published' ? 'published' : 'draft', primary_keyword: x.primary_keyword ?? null, secondary_keywords: x.secondary_keywords ?? [],
+      meta_title: x.meta_title ?? '', meta_description: x.meta_description ?? '', hero: x.image ? { url: x.image, alt: x.image_alt ?? '' } : null, content_html: '', faqs, data: x,
+      created_at: s.created_at, updated_at: s.updated_at, published_at: s.published_at ?? null, url: s.status === 'published' ? live(`/scenarios/${s.slug}`) : null,
+    }
+  }
+  const collectionItem = (c: any) => ({
+    kind: 'collection', id: c.id, slug: c.slug, title: c.title, status: c.status === 'published' ? 'published' : 'draft', primary_keyword: c.primary_keyword ?? null, secondary_keywords: c.secondary_keywords ?? [],
+    meta_title: c.meta_title ?? '', meta_description: c.meta_description ?? '', hero: null, content_html: `${c.intro ?? ''}${c.body ?? ''}`, faqs: faqList(c.faqs),
+    created_at: c.created_at, updated_at: c.updated_at, published_at: null, url: c.status === 'published' ? live(`/collection/${c.slug}`) : null,
+  })
+
+  r.get('/ping', async (_req, res) => {
+    try {
+      const n = async (m: string, status: string) => d.prisma[m].count({ where: { status } })
+      res.json({ ok: true, site: 'carestream', version: 1, kinds: KINDS, counts: { blog: { draft: await n('blogPost', 'draft'), published: await n('blogPost', 'published') }, scenario: { draft: await n('scenarioPage', 'draft'), published: await n('scenarioPage', 'published') }, collection: { draft: await n('collection', 'draft'), published: await n('collection', 'published') } } })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  r.get('/drafts', async (req, res) => {
+    try {
+      const kind = String(req.query.kind ?? 'all'), status = String(req.query.status ?? 'draft')
+      const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100))
+      const where = status === 'all' ? { status: { in: ['draft', 'published'] } } : { status: status === 'published' ? 'published' : 'draft' }
+      const items: any[] = []
+      if (kind === 'blog' || kind === 'all') items.push(...(await d.prisma.blogPost.findMany({ where, orderBy: { updated_at: 'desc' }, take: limit })).map(blogItem))
+      if (kind === 'scenario' || kind === 'all') items.push(...(await d.prisma.scenarioPage.findMany({ where, orderBy: { updated_at: 'desc' }, take: limit })).map(scenarioItem))
+      if (kind === 'collection' || kind === 'all') items.push(...(await d.prisma.collection.findMany({ where, orderBy: { updated_at: 'desc' }, take: limit })).map(collectionItem))
+      res.json({ ok: true, items })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  const parse = (req: Request, res: Response): { kind: Kind; slug: string } | null => {
+    const kind = String(req.body?.kind ?? '') as Kind, slug = String(req.body?.slug ?? '')
+    if (!KINDS.includes(kind)) { res.status(400).json({ ok: false, error: `kind must be one of ${KINDS.join(', ')}` }); return null }
+    if (!SLUG.test(slug)) { res.status(400).json({ ok: false, error: 'slug must be lowercase letters, digits and hyphens' }); return null }
+    return { kind, slug }
+  }
+  const quiet = async (fn: () => Promise<unknown>) => { try { await fn() } catch (e) { console.error('[desk] side effect failed:', String((e as Error)?.message ?? e).slice(0, 120)) } }
+
+  r.post('/publish', async (req, res) => {
+    const a = parse(req, res); if (!a) return
+    try {
+      if (a.kind === 'blog') {
+        const p = await d.prisma.blogPost.findUnique({ where: { slug: a.slug } })
+        if (!p) { res.status(404).json({ ok: false, error: 'No blog post with that slug.' }); return }
+        if (p.status === 'published') { res.json({ ok: true, status: 'published', url: live(`/blog/${p.slug}`), published_at: p.publication_date }); return }
+        const missing = [!p.feature_image_url && 'a hero image', !p.meta_title && 'a meta title', !p.meta_description && 'a meta description', !strip(p.content) && 'content'].filter(Boolean)
+        if (missing.length) { res.status(409).json({ ok: false, error: `Cannot publish: missing ${missing.join(', ')}.` }); return }
+        const post = await d.prisma.blogPost.update({ where: { id: p.id }, data: { status: 'published', publication_date: p.publication_date ?? new Date() } })
+        await quiet(() => d.logPageEvent(`/blog/${post.slug}`, 'published'))
+        await quiet(() => d.queueWebsiteReindex(`/blog/${post.slug}`))
+        await quiet(() => d.submitUrlsForIndexing([live(`/blog/${post.slug}`)], { source: 'blog', blogPostId: post.id }))
+        if (post.topic_cluster) await quiet(() => d.submitUrlsForIndexing([live(`/topics/${post.topic_cluster}`)], { source: 'page', refresh: true }))
+        res.json({ ok: true, status: 'published', url: live(`/blog/${post.slug}`), published_at: post.publication_date }); return
+      }
+      if (a.kind === 'scenario') {
+        const s = await d.prisma.scenarioPage.findUnique({ where: { slug: a.slug } })
+        if (!s) { res.status(404).json({ ok: false, error: 'No scenario with that slug.' }); return }
+        if (s.status === 'published') { res.json({ ok: true, status: 'published', url: live(`/scenarios/${s.slug}`), published_at: s.published_at }); return }
+        const x = s.data ?? {}
+        const missing = [!/^https:\/\//.test(String(x.image ?? '')) && 'a picture', !x.image_alt && 'picture alt text', !x.meta_title && 'a meta title', !x.meta_description && 'a meta description'].filter(Boolean)
+        if (missing.length) { res.status(409).json({ ok: false, error: `Cannot publish: missing ${missing.join(', ')}.` }); return }
+        const row = await d.prisma.scenarioPage.update({ where: { slug: a.slug }, data: { status: 'published', published_at: s.published_at ?? new Date() } })
+        res.json({ ok: true, status: 'published', url: live(`/scenarios/${row.slug}`), published_at: row.published_at }); return
+      }
+      const c = await d.prisma.collection.findUnique({ where: { slug: a.slug } })
+      if (!c) { res.status(404).json({ ok: false, error: 'No collection with that slug.' }); return }
+      if (c.status === 'published') { res.json({ ok: true, status: 'published', url: live(`/collection/${c.slug}`), published_at: null }); return }
+      const missing = [!c.meta_title && 'a meta title', !c.meta_description && 'a meta description', !strip(`${c.intro}${c.body}`) && 'content'].filter(Boolean)
+      if (missing.length) { res.status(409).json({ ok: false, error: `Cannot publish: missing ${missing.join(', ')}.` }); return }
+      const row = await d.prisma.collection.update({ where: { id: c.id }, data: { status: 'published' } })
+      await quiet(() => d.logPageEvent(`/collection/${row.slug}`, 'published'))
+      await quiet(() => d.submitUrlsForIndexing([live(`/collection/${row.slug}`)], { source: 'page' }))
+      res.json({ ok: true, status: 'published', url: live(`/collection/${row.slug}`), published_at: null })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  r.post('/unpublish', async (req, res) => {
+    const a = parse(req, res); if (!a) return
+    try {
+      const model = a.kind === 'blog' ? 'blogPost' : a.kind === 'scenario' ? 'scenarioPage' : 'collection'
+      const row = await d.prisma[model].findUnique({ where: { slug: a.slug } })
+      if (!row) { res.status(404).json({ ok: false, error: 'Not found.' }); return }
+      await d.prisma[model].update({ where: { slug: a.slug }, data: { status: 'draft' } })
+      res.json({ ok: true, status: 'draft' })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  r.post('/draft', async (req, res) => {
+    const b = req.body ?? {}
+    if (b.kind !== 'blog') { res.status(400).json({ ok: false, error: 'Only blog drafts can be sent from the Desk. Scenario and collection drafts come from the routines.' }); return }
+    const slug = String(b.slug ?? ''); if (!SLUG.test(slug)) { res.status(400).json({ ok: false, error: 'slug must be lowercase letters, digits and hyphens' }); return }
+    if (!String(b.title ?? '').trim() || !String(b.content_html ?? '').trim()) { res.status(400).json({ ok: false, error: 'title and content_html are required' }); return }
+    try {
+      const had = await d.prisma.blogPost.findUnique({ where: { slug } })
+      if (had && had.status !== 'draft') { res.status(409).json({ ok: false, error: 'That post is already published and is not changed from the Desk.' }); return }
+      const out = await d.importBlogDrafts([{
+        slug, title: String(b.title), meta_title: b.meta_title, meta_description: b.meta_description, excerpt: b.excerpt, category: b.category ?? 'guides', content: cleanHtml(b.content_html),
+        feature_image_url: b.hero?.url, feature_image_alt: b.hero?.alt, primary_keyword: b.primary_keyword, secondary_keywords: Array.isArray(b.secondary_keywords) ? b.secondary_keywords : [],
+        faqs: (Array.isArray(b.faqs) ? b.faqs : []).map((f: any) => ({ question: String(f.q ?? ''), answer: String(f.a ?? '') })), sources: Array.isArray(b.sources) ? b.sources : [], topic_cluster: b.topic_cluster,
+      }], false)
+      const hit = out.created[0] ?? out.updated[0]
+      if (!hit) { res.status(422).json({ ok: false, error: out.skipped[0]?.reason ?? 'The draft was not saved.' }); return }
+      res.json({ ok: true, id: hit.id, slug: hit.slug, status: 'draft', created: out.created.length > 0 })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+  return r
+}

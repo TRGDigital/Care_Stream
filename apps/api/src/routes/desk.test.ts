@@ -86,3 +86,15 @@ test('saving a draft uses the importer with cleaned html, refuses published post
   })
 })
 test('cleanHtml removes script and event handlers', () => assert.equal(cleanHtml('<p onclick="a()">x</p><iframe src="y"></iframe><a href="javascript:z">l</a>'), '<p>x</p><a href="z">l</a>'))
+test('setting a hero works on a draft only, validates the address and alt text, and touches nothing else', async () => {
+  const rows = { blog: [blog({ feature_image_url: null }), blog({ id: 'b9', slug: 'live-one', status: 'published' })], scn: [], col: [] }
+  await withServer(fakeDeps(rows), async base => {
+    const post = (b: any) => fetch(`${base}/hero`, { method: 'POST', headers: H, body: JSON.stringify(b) })
+    const ok = await (await post({ kind: 'blog', slug: 'a-post', url: 'https://blob.example/h.jpg', alt: 'A warm scene at a kitchen table' })).json() as any
+    assert.equal(ok.ok, true); assert.equal(rows.blog[0].feature_image_url, 'https://blob.example/h.jpg'); assert.equal(rows.blog[0].title, 'A post')
+    assert.equal((await post({ kind: 'blog', slug: 'live-one', url: 'https://blob.example/h.jpg', alt: 'A warm scene at a kitchen table' })).status, 409)
+    assert.equal((await post({ kind: 'blog', slug: 'a-post', url: 'http://insecure/h.jpg', alt: 'A warm scene at a kitchen table' })).status, 400)
+    assert.equal((await post({ kind: 'blog', slug: 'a-post', url: 'https://blob.example/h.jpg', alt: 'short' })).status, 400)
+    assert.equal((await post({ kind: 'scenario', slug: 'a-post', url: 'https://blob.example/h.jpg', alt: 'A warm scene at a kitchen table' })).status, 400)
+  })
+})

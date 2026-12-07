@@ -144,6 +144,22 @@ export function createDeskRouter(d: DeskDeps): Router {
     } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
   })
 
+  // Sets (or replaces) the hero image of an existing DRAFT blog post. Touches nothing else and never changes a published post.
+  r.post('/hero', async (req, res) => {
+    const slug = String(req.body?.slug ?? ''), url = String(req.body?.url ?? ''), alt = String(req.body?.alt ?? '').trim()
+    if (req.body?.kind !== 'blog') { res.status(400).json({ ok: false, error: 'Heroes can be set on blog drafts only.' }); return }
+    if (!SLUG.test(slug)) { res.status(400).json({ ok: false, error: 'slug must be lowercase letters, digits and hyphens' }); return }
+    if (!/^https:\/\/[^\s"'<>]+$/.test(url)) { res.status(400).json({ ok: false, error: 'url must be an https address' }); return }
+    if (alt.length < 10 || alt.length > 300) { res.status(400).json({ ok: false, error: 'alt text must be 10 to 300 characters' }); return }
+    try {
+      const p = await d.prisma.blogPost.findUnique({ where: { slug } })
+      if (!p) { res.status(404).json({ ok: false, error: 'No blog post with that slug.' }); return }
+      if (p.status !== 'draft') { res.status(409).json({ ok: false, error: 'Only drafts can have their hero changed from the Desk.' }); return }
+      await d.prisma.blogPost.update({ where: { id: p.id }, data: { feature_image_url: url, feature_image_alt: alt } })
+      res.json({ ok: true, slug, hero: { url, alt } })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
   r.post('/draft', async (req, res) => {
     const b = req.body ?? {}
     if (b.kind !== 'blog') { res.status(400).json({ ok: false, error: 'Only blog drafts can be sent from the Desk. Scenario and collection drafts come from the routines.' }); return }

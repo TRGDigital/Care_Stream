@@ -51,6 +51,9 @@ export function ContactForm({
       body: JSON.stringify({ type: 'contact', source, ...values, message: a ? `[About: ${a}]\n\n${values.message}` : values.message }),
     })
     if (!res.ok) throw new Error('submit failed')
+    // A copy for the team's shared inbox (HubYardz). It never gets in the way of the send above.
+    fetch('https://hubyardz.com/api/in/form/fr_pk_kdEeWoKX6LQDOTj2WVcQPtF3', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: values.name, email: values.email, subject: values.subject, message: values.message, _page: window.location.href }) }).catch(() => {})
     if (a) {
       fi('lead', { funnel: /polic/i.test(a) ? 'policies' : 'training', label: a })
       if (/quote|invoice|team/i.test(a)) reportMicro('quote_request', 'contact')

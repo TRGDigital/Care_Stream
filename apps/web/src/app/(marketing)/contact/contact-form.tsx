@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useAgentForm } from '@/components/agent/use-agent-form'
+import { ThankYou } from '@/components/marketing/thank-you'
 import { reportMicro } from '@/lib/google-ads'
 import { fi } from '@/lib/funnel-insights'
 
@@ -91,6 +92,9 @@ export function ContactForm({
     },
   })
 
+  const again = () => { setForm({ name: '', email: '', subject: '', message: '' }); setSubmitted(false) }
+  const thanks = <ThankYou name={form.name} email={form.email} onAgain={again} />
+
   const inputClass = "w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-neutral-dark placeholder:text-gray-400 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20 transition-colors"
   const labelClass = "mb-1.5 block text-sm font-semibold text-neutral-dark"
 
@@ -105,10 +109,10 @@ export function ContactForm({
   if (variant === 'theme') {
     return (
       <form className="cfform" onSubmit={handleSubmit}>
-        <h3>{formHeading}</h3>
+        {!submitted && <h3>{formHeading}</h3>}
         {/* The theme keeps the confirmation inside the form rather than replacing it, so the
             routes and the heading beside it do not jump when a message is sent. */}
-        {submitted && <div className="cfsent">Message sent. We respond within one business day.</div>}
+        {submitted && thanks}
         {!submitted && (
           <>
             <div className="cfpair">
@@ -142,20 +146,12 @@ export function ContactForm({
             <button type="submit" className="cfsubmit">Send message <Arrow /></button>
           </>
         )}
-        {note && <p className="cfnote">{note}</p>}
+        {note && !submitted && <p className="cfnote">{note}</p>}
       </form>
     )
   }
 
-  if (submitted) {
-    return (
-      <div className="py-10 text-center">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600">✓</div>
-        <h3 className="mb-2 text-xl font-bold text-neutral-dark">Message sent</h3>
-        <p className="leading-relaxed text-neutral-mid">We will respond within one business day.</p>
-      </div>
-    )
-  }
+  if (submitted) return thanks
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">

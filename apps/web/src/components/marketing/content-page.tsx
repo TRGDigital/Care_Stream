@@ -20,6 +20,9 @@ async function getPage(path: string): Promise<{ content?: string } | null> {
   return null
 }
 
+// The live chat's browser storage, added to the end of the cookie policy held in the Pages tab.
+const CHAT_STORAGE = '<h2>Live chat</h2><p>Only if you use the live chat on our public pages, one item is kept in your browser&rsquo;s storage, named hubyardz_chat_ followed by our chat ID, so you can carry on your conversation. It stays until you start a new chat or clear your browser data. Your messages are sent to us through HubYardz, our chat system, and may be answered by AI.</p>'
+
 export async function ContentPage({ path, title, v2 = false }: {
   path: string
   title: string
@@ -28,6 +31,7 @@ export async function ContentPage({ path, title, v2 = false }: {
   v2?: boolean
 }) {
   const page = await getPage(path)
+  if (path === '/cookies' && page?.content) page.content += CHAT_STORAGE
 
   if (v2) {
     const doc = LEGAL_DOCS[path.replace(/^\//, '')]

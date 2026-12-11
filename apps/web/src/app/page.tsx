@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { MarketingNav } from '@/components/marketing/nav'
-import { WebsiteChat } from '@/components/marketing/website-chat'
+// The earlier chat (components/marketing/website-chat) is kept but switched off: HubYardz has taken its place.
+// To bring it back, import { WebsiteChat } from there and render it where <HubYardzChat /> is.
+import { HubYardzChat } from '@/components/hubyardz'
 import { HomeFaq, type Faq } from '@/components/marketing/home-faq'
 import { Typewriter } from '@/components/marketing/typewriter'
 import { SiteTracker } from '@/components/marketing/site-tracker'
@@ -1099,7 +1101,7 @@ export default async function HomePage(
         <HomePageV2 s={makeSlot(HOME_V2_SLOTS, slots)} showFree={await freeLive(searchParams)} why={(await allPublishedScenarios()).map(x => ({ slug: x.slug, title: x.card_title, snippet: x.card_snippet, image: x.image, alt: x.image_alt }))} />
         <SiteTracker />
         <MarketingFooter />
-        <WebsiteChat />
+        <HubYardzChat siteKey="fr_pk_kdEeWoKX6LQDOTj2WVcQPtF3" off={['/basket', '/care-policies/checkout', '/register']} />
       </div>
     )
   }
@@ -1128,7 +1130,7 @@ export default async function HomePage(
       </main>
       <SiteTracker />
       <MarketingFooter />
-      <WebsiteChat />
+      <HubYardzChat siteKey="fr_pk_kdEeWoKX6LQDOTj2WVcQPtF3" off={['/basket', '/care-policies/checkout', '/register']} />
     </div>
   )
 }

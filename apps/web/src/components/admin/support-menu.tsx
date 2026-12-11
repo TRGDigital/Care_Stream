@@ -9,13 +9,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Bug, CircleHelp, Info, LifeBuoy, Lightbulb, Loader2, Mail, MessageCircle, Phone, X } from 'lucide-react'
+import { useHubYardzHelp } from '@/components/hubyardz'
 import { createApiClient } from '@/lib/api-client'
 import { SUPPORT_PHONE, isPaidTier, mailtoSupport } from '@/lib/support'
 import { OPEN_RELEASES_EVENT } from '@/components/admin/releases-overlay'
 
 type FormKind = 'bug' | 'feature' | null
 
-function Item({ icon, title, hint, href, onClick }: { icon: React.ReactNode; title: string; hint: string; href?: string; onClick?: () => void }) {
+function Item({ icon, title, hint, href, onClick, ticket }: { icon: React.ReactNode; title: string; hint: string; href?: string; onClick?: () => void; ticket?: boolean }) {
   const inner = (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-light text-neutral-dark">{icon}</span>
@@ -28,7 +29,7 @@ function Item({ icon, title, hint, href, onClick }: { icon: React.ReactNode; tit
   const cls = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-neutral-light focus:outline-none focus-visible:ring-2 focus-visible:ring-teal/40'
   return href
     ? <Link href={href} className={cls} onClick={onClick} role="menuitem">{inner}</Link>
-    : <button type="button" className={cls} onClick={onClick} role="menuitem">{inner}</button>
+    : <button type="button" className={cls} onClick={onClick} role="menuitem" data-hubyardz-open={ticket ? '' : undefined}>{inner}</button>
 }
 
 function ReportModal({ kind, onClose, token }: { kind: 'bug' | 'feature'; onClose: () => void; token?: string }) {
@@ -106,6 +107,7 @@ function ReportModal({ kind, onClose, token }: { kind: 'bug' | 'feature'; onClos
 
 export function SupportMenu() {
   const { data: session } = useSession()
+  const help = useHubYardzHelp('#9B52B5')
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<FormKind>(null)
@@ -146,6 +148,7 @@ export function SupportMenu() {
           <div className="max-h-[calc(100vh-9rem)] overflow-y-auto p-2">
             <Item icon={<CircleHelp size={20} />} title="Help Centre" hint="Read our dedicated help articles" href="/guides" onClick={() => setOpen(false)} />
             <Item icon={<Info size={20} />} title="Releases and Announcements" hint="View our latest releases and announcements" onClick={openReleases} />
+            {help && <Item icon={<LifeBuoy size={20} />} title="Raise a Ticket" hint="Send our team a question or a problem" ticket onClick={() => setOpen(false)} />}
             <Item icon={<Bug size={20} />} title="Report a Bug" hint="Describe a bug you have spotted" onClick={() => openForm('bug')} />
             <Item icon={<Lightbulb size={20} />} title="Request Feature" hint="Suggest a new feature to add" onClick={() => openForm('feature')} />
 

@@ -165,13 +165,16 @@ async function blogPages(): Promise<Entry[]> {
 
 // Collections are DB-driven (published in the platform admin), so pull their slugs
 // from the public API rather than hard-coding them. Falls back to none on error.
+// Collections that redirect to another collection, so the sitemap must not list them (a sitemap lists final addresses only).
+const REDIRECTED_COLLECTIONS = new Set(['medicine-policies']) // redirects to medicines-policies
+
 async function collectionPages(): Promise<Entry[]> {
   try {
     const res = await fetch(`${API_URL}/public/collections`, { next: { revalidate: 900 } })
     if (res.ok) {
       const collections = (await res.json())?.data?.collections ?? []
       const items = (collections as Array<{ slug?: string; updated_at?: string }>)
-        .filter((c) => c.slug)
+        .filter((c) => c.slug && !REDIRECTED_COLLECTIONS.has(c.slug))
         .map((c) => ({ url: `/collection/${c.slug}`, lastModified: realDate(c.updated_at), changeFrequency: 'monthly' as const, priority: 0.7 }))
       // Include the index when there is at least one collection. It lists them all, so it changes
       // when the most recently changed collection does.

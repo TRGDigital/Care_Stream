@@ -10,6 +10,7 @@ import { HomeLines } from './home-lines'
 import { HomeWhy } from './home-why'
 import { WellLedHeroPanel, WellLedSection } from './well-led-home'
 import { PolicyCheckSection } from './policy-check-home'
+import type { PolicyCheckConfig } from '@/lib/policy-check-config'
 import { REVIEWS } from '@/lib/reviews'
 import './home-page-v2.css'
 
@@ -156,7 +157,7 @@ const STEPS: [string, boolean, React.ReactNode][] = [
 
 export interface WhySlide { slug: string; title: string; snippet: string; image: string; alt: string }
 
-export function HomePageV2({ s, showFree = false, why = [] }: { s: HomeCopy; showFree?: boolean; why?: WhySlide[] }) {
+export function HomePageV2({ s, showFree = false, why = [], policyCheck = null }: { s: HomeCopy; showFree?: boolean; why?: WhySlide[]; policyCheck?: PolicyCheckConfig | null }) {
   // Published scenario pages, as slides for "Why should I use CareStream?" (nothing renders if there are none).
   const accordion = [1, 2, 3, 4, 5].map(n => ({ title: s(`pi.a${n}.title`), body: s(`pi.a${n}.body`) }))
   const training = [1, 2, 3, 4, 5].map(n => ({ title: s(`training.a${n}.title`), body: s(`training.a${n}.body`) }))
@@ -331,7 +332,7 @@ export function HomePageV2({ s, showFree = false, why = [] }: { s: HomeCopy; sho
 
         <WellLedSection />
 
-        <PolicyCheckSection />
+        <PolicyCheckSection initial={policyCheck} />
 
         {showFree && <FreeBanner variant="home" />}
 

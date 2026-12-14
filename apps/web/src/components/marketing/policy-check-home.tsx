@@ -33,8 +33,9 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
-export function PolicyCheckSection() {
-  const [cfg, setCfg] = useState<Cfg | null>(null)
+export function PolicyCheckSection({ initial = null }: { initial?: Cfg | null }) {
+  // `initial` comes from the server so the heading, steps and service list are in the page HTML; the browser refreshes it below.
+  const [cfg, setCfg] = useState<Cfg | null>(initial)
   const [setting, setSetting] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [consent, setConsent] = useState(false)

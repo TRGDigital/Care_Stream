@@ -2,6 +2,7 @@
 // The API routes answer 404 for any other account and the web hides the page. POLICY_TESTING_ACCOUNTS (a comma list) adds accounts without a code change.
 import { prisma } from '../db/client'
 import { pilotsHidden } from './ask-pilot'
+import { isTopPlan, TOP_PLAN } from './top-plan'
 
 export const POLICY_TESTING_DEFAULT = ['CS-1001']
 
@@ -28,9 +29,8 @@ export async function policyTestingEnabled(tenantId: string): Promise<boolean> {
 
 // Policy clarity and precision (step 5 on the Gaps page) is released to the top plan only. The rest of policy testing (situations, health score) stays in the pilot above.
 // The pilot account keeps it too, so CS-1001 can carry on testing whatever plan it is on.
-export const CLARITY_PLAN = 'enterprise'
-export const isClarityPlan = (planName: string | null | undefined, subscriptionStatus?: string | null): boolean =>
-  String(planName ?? '').trim().toLowerCase() === CLARITY_PLAN && subscriptionStatus !== 'cancelled'
+export const CLARITY_PLAN = TOP_PLAN
+export const isClarityPlan = isTopPlan
 
 const clarityMemo = new Map<string, { at: number; v: boolean }>()
 /** True when clarity and precision is available to this account: the top plan, or the pilot account. Cached for a minute. Any failure means off. */

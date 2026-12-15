@@ -71,15 +71,24 @@ test('the files: sickness notes only when asked for, and the month file mixes ho
   assert.ok(m.indexOf('2026-11-02') < m.indexOf('2026-11-05'))
 })
 
-test('sickness is admin only, behind the pilot gate, and never in a route a non admin can reach (source level)', () => {
+test('sickness is admin only, behind the pilot gate (not released to the top plan), and never in a route a non admin can reach (source level)', () => {
   const holiday = fs.readFileSync(path.resolve(__dirname, '../routes/holiday.ts'), 'utf8')
   const mount = holiday.indexOf("holidayAdminRouter.use('/sick'")
   assert.ok(mount > holiday.indexOf('holidayAdminRouter.use(requireAdmin)') && holiday.indexOf('holidayAdminRouter.use(requireAdmin)') > holiday.indexOf('holidayAdminRouter.use(pilotGate)'))
   const hub = holiday.slice(0, holiday.indexOf('export const holidayAdminRouter'))
-  assert.ok(!/sick/i.test(hub.replace(/buildSickRouter|holiday-sick/g, '')), 'no sickness in any non admin holiday route')
+  assert.ok(!/sick/i.test(hub.replace(/buildSickRouter|holiday-sick|const sick = await holidayPilotEnabled\(tenantId\)[^\n]*|enabled: true, sick,/g, '')), 'no sickness in any non admin holiday route')
   const sick = fs.readFileSync(path.resolve(__dirname, '../routes/holiday-sick.ts'), 'utf8')
   assert.ok(!/tenant_id: \s*undefined/.test(sick))
   for (const fn of ['loadSpells(tenantId', 'loadSpell(tenantId', 'deleteSpell(tenantId', 'updateSpell(tenantId']) assert.ok(sick.includes(fn), `${fn} is tenant scoped`)
   const data = fs.readFileSync(path.resolve(__dirname, './sick-data.ts'), 'utf8')
   assert.ok(/where tenant_id = \$1/.test(data) && /tenant_id=\$1 and id=\$2/.test(data) && /id = \$1 and tenant_id = \$2/.test(data), 'every query is limited to the account')
+})
+
+test('HOLIDAY RELEASE: the top plan gets holiday tracking, sickness recording stays in the pilot', () => {
+  const read = (x: string) => fs.readFileSync(path.resolve(__dirname, x), 'utf8')
+  const holiday = read('../routes/holiday.ts'), pilot = read('./holiday-pilot.ts')
+  assert.match(holiday, /pilotGate[^]*?holidayEnabled\(tenantOf\(req\)\)/)
+  assert.match(holiday, /holidayAdminRouter\.use\('\/sick', async[^\n]*holidayPilotEnabled\(tenantOf\(req\)\)/)
+  assert.ok(holiday.indexOf("holidayAdminRouter.use('/sick', async") < holiday.indexOf("holidayAdminRouter.use('/sick', buildSickRouter"))
+  assert.match(pilot, /isTopPlan\(t\?\.plan\?\.name, t\?\.subscription_status\) \|\| \(await holidayPilotEnabled/)
 })

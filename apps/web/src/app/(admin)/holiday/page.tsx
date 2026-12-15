@@ -1,6 +1,6 @@
 'use client'
 
-// Holiday tracking (pilot: account CS-1001 only). Matrix, calendar, requests and import. See apps/api/src/routes/holiday.ts.
+// Holiday tracking (Enterprise plan; sickness recording is still the CS-1001 pilot). Matrix, calendar, requests and import. See apps/api/src/routes/holiday.ts.
 import { useAskPageContext } from '@/lib/ask-context'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
@@ -36,7 +36,7 @@ export default function HolidayPage() {
           <h1 className="text-2xl font-bold text-neutral-dark">Holiday tracking</h1>
           <p className="mt-1 text-sm text-neutral-mid">Who has taken, who has booked and who is off. Staff ask for holiday in their hub. Only approved holiday is counted here.</p>
         </div>
-        {meta.is_admin && <button type="button" onClick={() => setAddSick(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50"><Plus size={14} aria-hidden="true" /> Add sick day</button>}
+        {meta.is_admin && meta.sick && <button type="button" onClick={() => setAddSick(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-4 py-2 text-sm font-semibold text-rose-800 hover:bg-rose-50"><Plus size={14} aria-hidden="true" /> Add sick day</button>}
       </div>
       {addSick && <SickOverlay token={token} onClose={() => setAddSick(false)} onSaved={() => { setAddSick(false); setReloadKey(n => n + 1) }} />}
       <div role="tablist" aria-label="Holiday tracking" className="flex flex-wrap gap-1 border-b border-gray-200">
@@ -48,7 +48,7 @@ export default function HolidayPage() {
         ))}
       </div>
       {tab === 'matrix' && <MatrixTab token={token} />}
-      {tab === 'calendar' && <CalendarTab token={token} reloadKey={reloadKey} />}
+      {tab === 'calendar' && <CalendarTab token={token} reloadKey={reloadKey} sick={!!meta.sick} />}
       {tab === 'requests' && <RequestsPanel token={token} onCount={setPending} />}
       {tab === 'import' && <ImportTab token={token} />}
     </div>

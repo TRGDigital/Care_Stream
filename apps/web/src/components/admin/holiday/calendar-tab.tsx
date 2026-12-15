@@ -16,7 +16,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const weekdayIdx = (s: string) => (new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7
 const mondayOf = (s: string) => addDays(s, -weekdayIdx(s))
 
-export function CalendarTab({ token, reloadKey = 0 }: { token: string; reloadKey?: number }) {
+export function CalendarTab({ token, reloadKey = 0, sick: sickOn = false }: { token: string; reloadKey?: number; sick?: boolean }) {   // sickOn: sickness recording is still the pilot only
   const now = new Date()
   const [y, setY] = useState(now.getFullYear())
   const [m, setM] = useState(now.getMonth())   // 0 based
@@ -46,9 +46,10 @@ export function CalendarTab({ token, reloadKey = 0 }: { token: string; reloadKey
   useEffect(() => {
     let live = true
     setSickNote('')
+    if (!sickOn) { setSick([]); return }
     holiday.admin.sick.list(token, month).then(r => { if (live) setSick(r.days) }).catch(e => { if (live) { setSick([]); setSickNote(e?.status === 503 ? 'Sickness recording is not switched on yet.' : '') } })
     return () => { live = false }
-  }, [token, month, reloadKey, reload])
+  }, [token, month, reloadKey, reload, sickOn])
 
   const today = data?.today ?? now.toISOString().slice(0, 10)
   const byDay = useMemo(() => { const mp = new Map<string, CalendarData['days']>(); for (const d of data?.days ?? []) mp.set(d.day, [...(mp.get(d.day) ?? []), d]); return mp }, [data])
@@ -85,23 +86,23 @@ export function CalendarTab({ token, reloadKey = 0 }: { token: string; reloadKey
           <button type="button" onClick={() => { setY(now.getFullYear()); setM(now.getMonth()) }} className="ml-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-neutral-mid hover:text-teal">Today</button>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-1.5 text-xs text-neutral-dark"><input type="checkbox" className="h-4 w-4" checked={showSick} onChange={e => toggleSick(e.target.checked)} /> Show sickness</label>
-          <button type="button" disabled={fileBusy} onClick={async () => { setFileBusy(true); try { await holiday.admin.sick.download(token, `month-csv?month=${month}${fileNotes ? '&notes=1' : ''}`, `carestream-calendar-${month}.csv`) } catch (e: any) { setError(e?.message ?? 'Could not make the file.') } finally { setFileBusy(false) } }} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-neutral-dark hover:bg-neutral-light disabled:opacity-50"><Download size={13} aria-hidden="true" /> Download this month</button>
+          {sickOn && <label className="flex items-center gap-1.5 text-xs text-neutral-dark"><input type="checkbox" className="h-4 w-4" checked={showSick} onChange={e => toggleSick(e.target.checked)} /> Show sickness</label>}
+          {sickOn && <button type="button" disabled={fileBusy} onClick={async () => { setFileBusy(true); try { await holiday.admin.sick.download(token, `month-csv?month=${month}${fileNotes ? '&notes=1' : ''}`, `carestream-calendar-${month}.csv`) } catch (e: any) { setError(e?.message ?? 'Could not make the file.') } finally { setFileBusy(false) } }} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-neutral-dark hover:bg-neutral-light disabled:opacity-50"><Download size={13} aria-hidden="true" /> Download this month</button>}
           <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-neutral-dark hover:bg-neutral-light"><Printer size={13} aria-hidden="true" /> Print</button>
-          <button type="button" onClick={() => setReport(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-50"><FileText size={13} aria-hidden="true" /> Sickness report</button>
+          {sickOn && <button type="button" onClick={() => setReport(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-50"><FileText size={13} aria-hidden="true" /> Sickness report</button>}
         </div>
         <div role="tablist" aria-label="Calendar view" className="flex gap-1 rounded-lg bg-neutral-light p-1 text-sm">
           {([['month', 'Month'], ['week', 'This week']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} type="button" onClick={() => setView(k)} className={`rounded-md px-3 py-1 font-medium ${view === k ? 'bg-white text-teal shadow-sm' : 'text-neutral-mid'}`}>{l}</button>)}
         </div>
       </div>
-      <label className="-mt-1 flex items-center gap-1.5 text-xs text-neutral-mid"><input type="checkbox" className="h-4 w-4" checked={fileNotes} onChange={e => setFileNotes(e.target.checked)} /> Include sickness notes in the downloaded month file</label>
+      {sickOn && <label className="-mt-1 flex items-center gap-1.5 text-xs text-neutral-mid"><input type="checkbox" className="h-4 w-4" checked={fileNotes} onChange={e => setFileNotes(e.target.checked)} /> Include sickness notes in the downloaded month file</label>}
       {sickNote && <p className="text-xs text-neutral-mid">{sickNote}</p>}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
       {!data && !error && <p className="flex items-center gap-2 text-sm text-neutral-mid"><Loader2 size={14} className="animate-spin" /> Loading</p>}
 
       <style>{`@media print { @page { size: landscape; margin: 10mm } body * { visibility: hidden !important } #cs-cal-print, #cs-cal-print * { visibility: visible !important } #cs-cal-print { position: absolute; left: 0; top: 0; width: 100% } #cs-cal-print .overflow-x-auto { overflow: visible !important } }`}</style>
       <div id="cs-cal-print" className="space-y-3">
-      <h2 className="hidden text-lg font-bold text-neutral-dark print:block">Holiday{showSick ? ' and sickness' : ''} calendar, {monthLabel}</h2>
+      <h2 className="hidden text-lg font-bold text-neutral-dark print:block">Holiday{showSick && sickOn ? ' and sickness' : ''} calendar, {monthLabel}</h2>
       {data && view === 'week' && (
         <div className="rounded-xl border border-gray-200 bg-white p-4">
           <p className="mb-2 text-sm font-semibold text-neutral-dark">Week of {niceDate(thisWeek[0], true)}: {summary(thisWeek).count} {summary(thisWeek).count === 1 ? 'person is' : 'people are'} off</p>
@@ -166,7 +167,7 @@ export function CalendarTab({ token, reloadKey = 0 }: { token: string; reloadKey
       )}
       <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-dark" aria-label="Key">
         <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded bg-teal/20" aria-hidden="true" /> Holiday (approved)</span>
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded border border-rose-200 bg-rose-100" aria-hidden="true" /> Sick (administrators only){showSick ? '' : ', hidden'}</span>
+        {sickOn && <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded border border-rose-200 bg-rose-100" aria-hidden="true" /> Sick (administrators only){showSick ? '' : ', hidden'}</span>}
       </div>
       </div>
       {editSick && <SickOverlay token={token} editId={editSick} onClose={() => setEditSick(null)} onSaved={() => { setEditSick(null); setReload(n => n + 1) }} />}

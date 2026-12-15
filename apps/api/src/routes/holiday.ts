@@ -10,7 +10,7 @@ import { randomUUID } from 'crypto'
 import { prisma } from '../db/client'
 import { ok, err } from '../lib/response'
 import { requireAdmin } from '../middleware/auth'
-import { holidayPilotEnabled } from '../lib/holiday-pilot'
+import { holidayPilotEnabled, holidayEnabled } from '../lib/holiday-pilot'
 import { staffPhotoUrls } from '../lib/staff-photos'
 import {
   addDays, weekStart, bankMultiplier, BANK_MULTIPLIERS, clashesFor, defaultDayHours, parseImportCsv, parseMatrixCsv, looksLikeMatrix, nameKey, ukToday, validateDays, yearContaining, yearRange, MAX_HOURS_PER_DAY, normalisePart, type DayRow, type OffRow, type Part,
@@ -40,22 +40,23 @@ export const holidayRouter = Router()
 // ── Who am I here ────────────────────────────────────────────────────────────────────────
 holidayRouter.get('/meta', async (req: Request, res: Response) => {
   const tenantId = tenantOf(req)
-  if (!(await holidayPilotEnabled(tenantId))) { ok(res, { enabled: false, staff_fields: roleOf(req) === 'admin', is_admin: roleOf(req) === 'admin' }); return }
+  if (!(await holidayEnabled(tenantId))) { ok(res, { enabled: false, staff_fields: roleOf(req) === 'admin', is_admin: roleOf(req) === 'admin' }); return }
+  const sick = await holidayPilotEnabled(tenantId)   // sickness recording (health information) is still the pilot only
   const settings = await loadSettings(tenantId)
   const decide = await canDecide(tenantId, userOf(req), roleOf(req), settings)
   let pending = 0, ready = true
   try { if (decide) pending = await p().holidayRequest.count({ where: { tenant_id: tenantId, status: 'pending' } }) } catch { ready = false }
   if (ready) ready = await holidayTablesReady()
   ok(res, {
-    enabled: true, ready, is_admin: roleOf(req) === 'admin', can_decide: decide, pending_count: pending,
+    enabled: true, sick, ready, is_admin: roleOf(req) === 'admin', can_decide: decide, pending_count: pending,
     max_hours_per_day: MAX_HOURS_PER_DAY, today: ukToday(),
     settings: { year_start: settings.year_start, carry_over: settings.carry_over, manager_approval: settings.manager_approval },
   })
 })
 
-// Everything below is the pilot only (404 for any other account).
+// Everything below is for the top plan and the pilot accounts (404 for any other account).
 export async function pilotGate(req: Request, res: Response, next: NextFunction) {
-  try { if (!(await holidayPilotEnabled(tenantOf(req)))) { err(res, 'NOT_FOUND', 'Not found.', 404); return } next() } catch { err(res, 'NOT_FOUND', 'Not found.', 404) }
+  try { if (!(await holidayEnabled(tenantOf(req)))) { err(res, 'NOT_FOUND', 'Not found.', 404); return } next() } catch { err(res, 'NOT_FOUND', 'Not found.', 404) }
 }
 holidayRouter.use(pilotGate)
 
@@ -358,6 +359,8 @@ export const holidayAdminRouter = Router()
 holidayAdminRouter.use((req, res, next) => (/^\/staff\/[^/]+\/?$/.test(req.path) ? next() : pilotGate(req, res, next)))
 holidayAdminRouter.use(requireAdmin)
 // Sickness recording: administrators only (health information). Kept in its own file; it never changes a holiday balance.
+// Sickness recording stays in the pilot: the top plan gets holiday tracking, not this.
+holidayAdminRouter.use('/sick', async (req: Request, res: Response, next: NextFunction) => { try { if (!(await holidayPilotEnabled(tenantOf(req)))) { err(res, 'NOT_FOUND', 'Not found.', 404); return } next() } catch { err(res, 'NOT_FOUND', 'Not found.', 404) } })
 holidayAdminRouter.use('/sick', buildSickRouter({ actorOf, tellPerson, unitOf, daysOfRequest }))
 
 holidayAdminRouter.get('/matrix', async (req: Request, res: Response) => {

@@ -179,7 +179,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 export default function GapsPage() {
-  const stressMeta = useStressMeta()   // Policy clarity and precision: pilot, CS-1001 only
+  const stressMeta = useStressMeta()   // Policy clarity and precision (step 5): Enterprise plan, and the CS-1001 pilot account
   // Arriving from a policy's health panel (?clarity=<policy id>): read from the address in the browser, so the page needs no extra loading boundary.
   const [clarityFocus, setClarityFocus] = useState<string | null>(null)
   useEffect(() => { try { setClarityFocus(new URLSearchParams(window.location.search).get('clarity')) } catch { /* ignore */ } }, [])
@@ -682,11 +682,10 @@ export default function GapsPage() {
                 <StepMeta info={stepInfo(s.key)} pendingPolicies={pipeline?.pending_policies ?? 0} />
               </div>
             ))}
-            {stressMeta.enabled && (
+            {stressMeta.clarity && (
               <div className="flex items-center gap-2">
                 <StepChip step={5} />
                 <span className="text-xs font-semibold text-neutral-dark">Policy clarity</span>
-                <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700">Pilot</span>
               </div>
             )}
           </div>
@@ -865,8 +864,8 @@ export default function GapsPage() {
       {/* ── CQC wording alignment ─────────────────────────────────────────── */}
       {session?.accessToken && <PolicyWordingAlignmentSection token={session.accessToken} userId={userId} stepInfo={stepInfo('wording')} confirmRun={confirmRun} onRunComplete={onRunComplete} pendingPolicies={pipeline?.pending_policies ?? 0} runState={runStateFor('wording')} />}
 
-      {/* ── Policy clarity and precision (pilot, CS-1001 only) ───────────── */}
-      {stressMeta.enabled && session?.accessToken && <PolicyClaritySection token={session.accessToken} focusPolicyId={clarityFocus} />}
+      {/* ── Policy clarity and precision (Enterprise plan, and the pilot account) ───── */}
+      {stressMeta.clarity && session?.accessToken && <PolicyClaritySection token={session.accessToken} focusPolicyId={clarityFocus} />}
 
       {/* ── Policies they do not have at all ───────────────────────────────
           Below the four analysis sections on purpose. Those list work a home can do itself by

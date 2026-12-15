@@ -1,6 +1,6 @@
 'use client'
 
-// Step 5 on the Gaps page: Policy clarity and precision (pilot: CS-1001 only). Does the policy actually tell staff what to do?
+// Step 5 on the Gaps page: Policy clarity and precision (Enterprise plan). Does the policy actually tell staff what to do?
 // Each policy opens as its own accordion. A policy opens even when it is not ready, but then shows what is still to do in steps 1 to 4 and offers nothing to run: wording that is about to change is not rewritten.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2, FileSearch, ChevronDown, Sparkles, Check, X, Wand2 } from 'lucide-react'
@@ -97,7 +97,6 @@ export function PolicyClaritySection({ token, focusPolicyId }: { token: string; 
         <Sparkles size={16} className="shrink-0 text-indigo-500" />
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-teal text-[10px] font-bold text-white">5</span>
         <h2 className="text-sm font-semibold text-neutral-dark">Policy clarity and precision</h2>
-        <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-purple-700">Pilot</span>
         {policies && <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-neutral-mid">{ready} of {policies.length} ready</span>}
         <ChevronDown size={15} className={`ml-auto shrink-0 text-neutral-mid transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>

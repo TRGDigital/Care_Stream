@@ -56,7 +56,7 @@ test('WIRING: clarity and health are gated, the prompt is editable and tagged, t
   assert.match(routes, /code: 'NOT_READY'|'NOT_READY'/)
   assert.match(admin, /\[POLICY_CLARITY_USAGE\]:\s+DEFAULT_POLICY_CLARITY_PROMPT/)
   assert.match(prompts, /policy_clarity: 'Policy clarity'/)
-  assert.match(gaps, /stressMeta\.enabled && session\?\.accessToken && <PolicyClaritySection/)
+  assert.match(gaps, /stressMeta\.clarity && session\?\.accessToken && <PolicyClaritySection/)
   assert.match(pill, /enabled \? h : null/)   // nothing shows outside the pilot
 })
 
@@ -109,7 +109,7 @@ test('HEALTH CHECK: planned, run step by step from the page, then snapshotted; t
 test('RATE LIMIT: the pilot check is asked once per page, not once per health badge (the API allows 100 requests a minute per person)', () => {
   const read = (f: string) => fs.readFileSync(path.resolve(__dirname, f), 'utf8')
   const client = read('../../../web/src/lib/stress-client.ts'), pill = read('../../../web/src/components/admin/policy-health-pill.tsx')
-  assert.match(client, /function metaOnce\(token: string\): Promise<boolean>/)
+  assert.match(client, /function metaOnce\(token: string\): Promise<Meta>/)
   assert.match(client, /metaOnce\(token\)\.then/)
   assert.doesNotMatch(client, /stress\.meta\(token\)\.then\(m => \{ if \(live\)/)
   assert.match(pill, /function loadOnce\(token: string, fresh = false\)/)

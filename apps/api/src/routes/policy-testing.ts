@@ -4,7 +4,7 @@ import { getTenantId } from '../db/tenant-context'
 import { ok, err } from '../lib/response'
 import { requirePlatformAdmin, requireAdmin } from '../middleware/auth'
 import { checkAiCreditLimit, logAiCredit, PlanLimitError } from '../lib/plan-limits'
-import { policyTestingEnabled } from '../lib/policy-testing-pilot'
+import { policyTestingEnabled, clarityEnabled } from '../lib/policy-testing-pilot'
 import { downloadExtractedText } from '../services/storage/s3'
 import { isPolicyDocument } from '../lib/document-kind'
 import { analyseClarity, clarityStatus, loadProtectedTexts, overlapsProtected } from '../services/policy-testing/clarity'
@@ -248,12 +248,21 @@ policyTestingAdminRouter.post('/duties/test', async (req: Request, res: Response
 // ── An account's page (pilot) ────────────────────────────────────────────────
 
 stressRouter.get('/meta', requireAdmin, async (_req: Request, res: Response) => {
-  ok(res, { enabled: await policyTestingEnabled(getTenantId()) })
+  const tenantId = getTenantId()
+  const [enabled, clarity] = await Promise.all([policyTestingEnabled(tenantId), clarityEnabled(tenantId)])
+  ok(res, { enabled, clarity })   // clarity: step 5 on the Gaps page, released to the top plan; enabled: the rest of policy testing, still the pilot
 })
 
 async function guard(res: Response): Promise<string | null> {
   const tenantId = getTenantId()
   if (!(await policyTestingEnabled(tenantId))) { err(res, 'NOT_AVAILABLE', 'This is not available for your account yet.', 404); return null }
+  return tenantId
+}
+
+/** Clarity and precision only: open to the top plan as well as the pilot account. Everything else here still uses guard(). */
+async function clarityGuard(res: Response): Promise<string | null> {
+  const tenantId = getTenantId()
+  if (!(await clarityEnabled(tenantId))) { err(res, 'NOT_AVAILABLE', 'Policy clarity and precision is part of the Enterprise plan.', 404); return null }
   return tenantId
 }
 
@@ -331,7 +340,7 @@ const shapeClarity = async (row: any, tenantId: string) => {
 }
 
 stressRouter.get('/clarity/library', requireAdmin, async (_req: Request, res: Response) => {
-  const tenantId = await guard(res); if (!tenantId) return
+  const tenantId = await clarityGuard(res); if (!tenantId) return
   try {
     const protectedBy = await loadProtectedTexts(tenantId)
     const [health, results] = await Promise.all([loadHealth(tenantId), (prisma as any).policyClarityResult.findMany({ where: { tenant_id: tenantId }, orderBy: { created_at: 'desc' }, distinct: ['policy_id'], select: { id: true, policy_id: true, finding_count: true, findings: true, metrics: true, created_at: true } })])
@@ -341,7 +350,7 @@ stressRouter.get('/clarity/library', requireAdmin, async (_req: Request, res: Re
 })
 
 stressRouter.get('/clarity/result/:id', requireAdmin, async (req: Request, res: Response) => {
-  const tenantId = await guard(res); if (!tenantId) return
+  const tenantId = await clarityGuard(res); if (!tenantId) return
   const r = await (prisma as any).policyClarityResult.findFirst({ where: { id: String(req.params.id), tenant_id: tenantId } })
   if (!r) { err(res, 'NOT_FOUND', 'Result not found.', 404); return }
   ok(res, { result: await shapeClarity(r, tenantId) })
@@ -349,7 +358,7 @@ stressRouter.get('/clarity/result/:id', requireAdmin, async (req: Request, res: 
 
 // A policy that still has open regulation gaps, out of date terms or conflicts is not ready: rewriting wording that is about to change wastes effort. The administrator can run it anyway.
 stressRouter.post('/clarity/run', requireAdmin, async (req: Request, res: Response) => {
-  const tenantId = await guard(res); if (!tenantId) return
+  const tenantId = await clarityGuard(res); if (!tenantId) return
   try {
     const policyId = String(req.body?.policy_id ?? '')
     const policy = await (prisma as any).policy.findFirst({ where: { id: policyId, tenant_id: tenantId, status: 'active' }, select: { id: true, name: true } })

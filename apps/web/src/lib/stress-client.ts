@@ -1,4 +1,4 @@
-// Policy testing (pilot: CS-1001 only). Mirrors apps/api/src/routes/policy-testing.ts (the /stress routes).
+// Policy testing (pilot: CS-1001 only; policy clarity and precision is released to the Enterprise plan). Mirrors apps/api/src/routes/policy-testing.ts (the /stress routes).
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 
@@ -36,7 +36,7 @@ export type HealthPlan = { policy: { id: string; name: string }; scenarios: Arra
 export type HealthCheckResult = { id: string; score: number; band: Band; assessed: number; dims: HealthDim[]; fixes: HealthFix[]; at: string }
 
 export const stress = {
-  meta: (token: string) => call<{ enabled: boolean }>('/meta', token),
+  meta: (token: string) => call<{ enabled: boolean; clarity: boolean }>('/meta', token),
   library: (token: string) => call<{ policies: StressPolicy[] }>('/library', token),
   result: (token: string, id: string) => call<{ result: StressResult }>(`/result/${encodeURIComponent(id)}`, token),
   clarityLibrary: (token: string) => call<{ policies: ClarityPolicy[] }>('/clarity/library', token),
@@ -49,23 +49,25 @@ export const stress = {
 }
 
 // One request per page, not one per badge: the Policies page shows a health badge for every policy, and the API allows 100 requests a minute per person.
-let metaCache: { token: string; at: number; p: Promise<boolean> } | null = null
-function metaOnce(token: string): Promise<boolean> {
-  if (!metaCache || metaCache.token !== token || Date.now() - metaCache.at > 60_000) metaCache = { token, at: Date.now(), p: stress.meta(token).then(m => m.enabled).catch(() => false) }
+type Meta = { enabled: boolean; clarity: boolean }
+let metaCache: { token: string; at: number; p: Promise<Meta> } | null = null
+function metaOnce(token: string): Promise<Meta> {
+  if (!metaCache || metaCache.token !== token || Date.now() - metaCache.at > 60_000) metaCache = { token, at: Date.now(), p: stress.meta(token).then(m => ({ enabled: !!m.enabled, clarity: !!m.clarity })).catch(() => ({ enabled: false, clarity: false })) }
   return metaCache.p
 }
 
-/** Whether the pilot is on for this account. Remembered for the visit so the menu does not flicker, and asked of the server once however many components use it. */
-export function useStressMeta(): { enabled: boolean | null } {
+/** enabled: the policy testing pilot is on for this account. clarity: policy clarity and precision (step 5 on the Gaps page) is available, on the Enterprise plan or in the pilot.
+ *  Remembered for the visit so the menu does not flicker, and asked of the server once however many components use it. */
+export function useStressMeta(): { enabled: boolean | null; clarity: boolean | null } {
   const { data: session } = useSession()
   const token = (session as any)?.accessToken as string | undefined
-  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [meta, setMeta] = useState<{ enabled: boolean | null; clarity: boolean | null }>({ enabled: null, clarity: null })
   useEffect(() => {
     if (!token) return
-    try { const c = window.sessionStorage.getItem('cs-stress-meta'); if (c) setEnabled(c === '1') } catch { /* ignore */ }
+    try { const c = window.sessionStorage.getItem('cs-stress-meta-v2'); if (c) setMeta({ enabled: c[0] === '1', clarity: c[1] === '1' }) } catch { /* ignore */ }
     let live = true
-    metaOnce(token).then(on => { if (live) { setEnabled(on); try { window.sessionStorage.setItem('cs-stress-meta', on ? '1' : '0') } catch { /* ignore */ } } })
+    metaOnce(token).then(m => { if (live) { setMeta(m); try { window.sessionStorage.setItem('cs-stress-meta-v2', `${m.enabled ? 1 : 0}${m.clarity ? 1 : 0}`) } catch { /* ignore */ } } })
     return () => { live = false }
   }, [token])
-  return { enabled }
+  return meta
 }

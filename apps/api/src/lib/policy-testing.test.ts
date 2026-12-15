@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import fs from 'fs'
 import path from 'path'
 import { bestElement, POLICY_TYPES, betterReading, libraryGaps, parseJudge, quoteInText, gapsIn, policyMatchesType, approvalProblems, DEFAULT_STRESS_JUDGE_PROMPT, DEFAULT_SCENARIO_DRAFTER_PROMPT, type ExpectedPoint } from '../services/policy-testing/stress'
-import { isPolicyTestingAccount, policyTestingAccounts } from './policy-testing-pilot'
+import { isPolicyTestingAccount, policyTestingAccounts, isClarityPlan } from './policy-testing-pilot'
 
 const POINTS: ExpectedPoint[] = [
   { id: 'p1', text: 'Call emergency services when a head injury is suspected', source_label: 'NICE falls guideline', source_url: 'https://www.nice.org.uk/guidance/ng249', regulation_key: 'nice-falls' },
@@ -179,4 +179,22 @@ test('MODELS: the answer is the first TEXT block of a reply, not content[0] (new
   const src = fs.readFileSync(path.resolve(__dirname, '../services/ai/claude.ts'), 'utf8')
   assert.doesNotMatch(src, /\.content\[0\]\s*$/m)
   assert.equal((src.match(/firstTextBlock\(/g) ?? []).length, 6)   // the helper and its five uses
+})
+
+test('CLARITY RELEASE: only the Enterprise plan (and not a cancelled one) gets clarity and precision; the rest of policy testing stays in the pilot', () => {
+  assert.equal(isClarityPlan('Enterprise', 'active'), true)
+  assert.equal(isClarityPlan(' enterprise ', null), true)
+  assert.equal(isClarityPlan('Professional', 'active'), false)
+  assert.equal(isClarityPlan('Starter', 'active'), false)
+  assert.equal(isClarityPlan(null, 'active'), false)
+  assert.equal(isClarityPlan('Enterprise', 'cancelled'), false)
+  const read = (f: string) => fs.readFileSync(path.resolve(__dirname, f), 'utf8')
+  const routes = read('../routes/policy-testing.ts'), gaps = read('../../../web/src/app/(admin)/gaps/page.tsx')
+  for (const r of ["get\\('/clarity/library'", "get\\('/clarity/result/:id'", "post\\('/clarity/run'"]) {
+    assert.match(routes, new RegExp(`stressRouter\\.${r}[^\\n]*\\n\\s+const tenantId = await clarityGuard\\(res\\)`), r)
+  }
+  for (const r of ["get\\('/library'", "post\\('/run'", "get\\('/health'", "post\\('/health/snapshot'"]) {
+    assert.match(routes, new RegExp(`stressRouter\\.${r}[^\\n]*\\n\\s+const tenantId = await guard\\(res\\)`), r)   // still the pilot
+  }
+  assert.match(gaps, /stressMeta\.clarity && session/)
 })

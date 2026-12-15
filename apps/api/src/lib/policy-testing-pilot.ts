@@ -25,3 +25,23 @@ export async function policyTestingEnabled(tenantId: string): Promise<boolean> {
   memo.set(tenantId, { at: Date.now(), v })
   return v
 }
+
+// Policy clarity and precision (step 5 on the Gaps page) is released to the top plan only. The rest of policy testing (situations, health score) stays in the pilot above.
+// The pilot account keeps it too, so CS-1001 can carry on testing whatever plan it is on.
+export const CLARITY_PLAN = 'enterprise'
+export const isClarityPlan = (planName: string | null | undefined, subscriptionStatus?: string | null): boolean =>
+  String(planName ?? '').trim().toLowerCase() === CLARITY_PLAN && subscriptionStatus !== 'cancelled'
+
+const clarityMemo = new Map<string, { at: number; v: boolean }>()
+/** True when clarity and precision is available to this account: the top plan, or the pilot account. Cached for a minute. Any failure means off. */
+export async function clarityEnabled(tenantId: string): Promise<boolean> {
+  const hit = clarityMemo.get(tenantId)
+  if (hit && Date.now() - hit.at < 60_000) return hit.v
+  let v = false
+  try {
+    const t = await (prisma as any).tenant.findUnique({ where: { id: tenantId }, select: { account_number: true, feature_flags: true, subscription_status: true, plan: { select: { name: true } } } })
+    v = isClarityPlan(t?.plan?.name, t?.subscription_status) || (isPolicyTestingAccount(t?.account_number) && !pilotsHidden(t?.feature_flags))
+  } catch { v = false }
+  clarityMemo.set(tenantId, { at: Date.now(), v })
+  return v
+}

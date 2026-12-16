@@ -44,8 +44,12 @@ const store = {
 const sess = (k: string, set = false) => { try { if (set) sessionStorage.setItem(k, '1'); return sessionStorage.getItem(k) === '1' } catch { return false } }
 const isMobile = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
+// Switched off on request (16 Dec 2026). Set to true to bring the popup back; nothing else needs to change.
+const EXIT_POPUP_ENABLED = false
+
 /** Pages that get it: where the Well-led banner shows, and the overview. Never the demo page itself. */
 export function showsWellLedExit(pathname: string): boolean {
+  if (!EXIT_POPUP_ENABLED) return false
   const p = pathname.replace(/\/+$/, '')
   if (p === HUB_PATH) return true
   return showsWellLedBanner(p)

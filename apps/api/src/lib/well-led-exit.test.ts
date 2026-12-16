@@ -13,6 +13,7 @@ test('WELL-LED EXIT: shows only where the banner shows, plus the overview, never
     assert.match(src, /if \(p === HUB_PATH\) return true\n  return showsWellLedBanner\(p\)/)
     return
   }
+  if (/EXIT_POPUP_ENABLED = false/.test(web('components/marketing/well-led-exit.tsx'))) { assert.equal(showsWellLedExit('/blog/some-post'), false, 'popup is switched off'); return }   // switched off on request: nothing shows anywhere
   for (const p of ['/blog/some-post', '/scenarios/x', '/collection/y', '/care-audits/z', '/care-policies/p', '/cqc-well-led', '/cqc-well-led/governance']) assert.equal(showsWellLedExit(p), true, p)
   for (const p of ['/demo', '/pricing', '/', '/care-policies/checkout', '/go/anything', '/blog']) assert.equal(showsWellLedExit(p), false, p)
 })

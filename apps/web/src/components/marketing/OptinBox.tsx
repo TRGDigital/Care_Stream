@@ -2,8 +2,8 @@
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 
-// OptinBox popups and email sign ups. The site key is public. It loads only after the visitor has accepted
-// cookies, and only on public pages: anywhere listed in `off` it is not loaded, and is hidden if already there.
+// OptinBox popups and email sign ups. The site key is public. It loads for every visitor on public pages (anywhere
+// listed in `off` it is not loaded, and is hidden if already there). It is told the cookie choice, and saves no visit history until they accept.
 const SRC = 'https://optinbox-alpha.vercel.app/embed.js'
 
 function accepted(key: string) {
@@ -25,8 +25,11 @@ export function OptinBox({ siteKey, consentKey, off }: { siteKey: string; consen
         if (name) (window as unknown as { OptinBox?: { identify: (p: { name?: string; tags?: string[] }) => void } }).OptinBox?.identify({ name, tags: ['customer'] })
       } catch { /* signed out */ }
     }
+    let told: boolean | undefined
     const tick = () => {
-      const on = allowed && accepted(consentKey)
+      const ob = (window as unknown as { OptinBox?: { consent: (yes: boolean) => void } }).OptinBox, yes = accepted(consentKey)
+      if (ob && told !== yes) { told = yes; ob.consent(yes) }
+      const on = allowed
       document.documentElement.classList.toggle('ob-off', !on)
       if (!on || document.querySelector(`script[src="${SRC}"]`)) return
       const css = document.createElement('style')

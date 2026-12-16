@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation'
 
 // OptinBox popups and email sign ups. The site key is public. It loads for every visitor on public pages (anywhere
 // listed in `off` it is not loaded, and is hidden if already there). It is told the cookie choice, and saves no visit history until they accept.
-const SRC = 'https://optinbox-alpha.vercel.app/embed.js'
+const SRC = 'https://optinbox.cloud/embed.js'
 
 function accepted(key: string) {
   try {
@@ -33,7 +33,7 @@ export function OptinBox({ siteKey, consentKey, off }: { siteKey: string; consen
       document.documentElement.classList.toggle('ob-off', !on)
       if (!on || document.querySelector(`script[src="${SRC}"]`)) return
       const css = document.createElement('style')
-      css.textContent = 'html.ob-off iframe[src^="https://optinbox-alpha.vercel.app/"]{display:none!important}'
+      css.textContent = 'html.ob-off iframe[src^="https://optinbox.cloud/"]{display:none!important}'
       const s = document.createElement('script')
       s.src = SRC; s.async = true; s.dataset.site = siteKey
       s.onload = () => { void identify() }

@@ -13,6 +13,7 @@ import { JsonLd } from '@/components/json-ld'
 import { organizationSchema, webSiteSchema, siteNavigationSchema } from '@/lib/schema'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import Script from 'next/script'
+import { OptinBox } from '@/components/marketing/OptinBox'
 
 // `variable` exposes the self-hosted font as a CSS var so Tailwind's `font-sans`
 // (and the html-level default) resolve to it — removing any reliance on a
@@ -87,6 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AltMapProvider>
         <TrackersGate>
           <CookieConsent />
+        <OptinBox siteKey="ob_t3a2zejn" consentKey="cookie_consent" off={['/platform', '/portal', '/admin', '/auth', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-email', '/start', '/policy-review', '/review', '/validate', '/go', '/lp', '/basket', '/buy']} />
           {/* The anonymous head count: every visitor, no cookies, nothing stored (components/marketing/page-counter.tsx). */}
           <PageCounter />
           <VisitTracker />

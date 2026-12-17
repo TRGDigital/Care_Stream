@@ -18,6 +18,7 @@ import { createLoginLink, consumeLoginToken, mintLoginToken } from '../lib/login
 import { needsBillingFor } from '../lib/tiers'
 import { freeEvent } from '../lib/free-events'
 import { reportSignupToGrowth } from '../lib/growth-event'
+import { tellOptinBox } from '../services/marketing/optinbox'
 import { buildSignupMeta, accountTypeLabel, locationOf, requestOrigin, contextLines } from '../lib/signup-meta'
 import { recordSignIn } from '../lib/sign-in-log'
 import { freeSignupAllowed, isPreviewCode, checkFreeSignup, FREE_POLICY_LIMIT, isWebmail, emailDomain } from '../lib/free-tier'
@@ -508,6 +509,7 @@ authRouter.get('/verify-email', async (req: Request, res: Response) => {
   // Mint a short-lived one-time login token so the web app can log the user straight
   // in (no separate password step). Consumed via POST /auth/magic-link/verify.
   const loginToken = await mintLoginToken(user.id, user.tenant_id, AUTO_LOGIN_TTL_MS)
+  await tellOptinBox('account-opened', user.tenant_id, user.email, user.name)
   ok(res, { verified: true, login_token: loginToken })
 })
 

@@ -16,6 +16,7 @@ import { offersWithLock } from '../offers/locks'
 import { BUNDLES, bundleQuote, type BundleKey } from '../offers/bundle-rules'
 import { attributionMeta, type Attribution } from '../analytics/attribution'
 import { ADDONS, type AddonKey } from '../shop/addons'
+import { tellFirstPayment } from '../marketing/optinbox'
 
 // API version Managed Payments requires. Applied per-request to product/price
 // creation and Checkout Session creation only — NOT to the client globally.
@@ -1064,6 +1065,7 @@ export async function handleWebhook(payload: Buffer, signature: string): Promise
           data:  { subscription_status: 'active' },
         })
       }
+      await tellFirstPayment(getStripe(), invoice)
       break
     }
 

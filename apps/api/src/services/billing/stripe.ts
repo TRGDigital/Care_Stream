@@ -16,7 +16,7 @@ import { offersWithLock } from '../offers/locks'
 import { BUNDLES, bundleQuote, type BundleKey } from '../offers/bundle-rules'
 import { attributionMeta, type Attribution } from '../analytics/attribution'
 import { ADDONS, type AddonKey } from '../shop/addons'
-import { tellFirstPayment } from '../marketing/optinbox'
+import { tellFirstPayment, tellOptinBoxAdmin } from '../marketing/optinbox'
 
 // API version Managed Payments requires. Applied per-request to product/price
 // creation and Checkout Session creation only — NOT to the client globally.
@@ -1011,6 +1011,7 @@ export async function handleWebhook(payload: Buffer, signature: string): Promise
         })
         if (sub && ['active', 'trialing', 'past_due'].includes(sub.status)) await liftFreeLimits(tenantId)
         console.log(`[stripe] checkout.session.completed: tenant=${tenantId} status=${sub?.status}`)
+        if (sub?.status === 'trialing') await tellOptinBoxAdmin('trial-started', tenantId)
       } else if (tenantId) {
         await reconcileTenantBilling(tenantId).catch(() => {})
       }

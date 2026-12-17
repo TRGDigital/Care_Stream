@@ -5,7 +5,7 @@ import { prisma } from '../../db/client'
 
 const URL = 'https://optinbox.cloud/api/v1/events'
 
-export type Outcome = 'account-opened' | 'upgraded'
+export type Outcome = 'account-opened' | 'trial-started' | 'upgraded'
 
 export async function tellOptinBox(event: Outcome, tenantId: string, email: string, name?: string | null): Promise<void> {
   const key = process.env.OPTINBOX_SECRET_KEY
@@ -21,6 +21,17 @@ export async function tellOptinBox(event: Outcome, tenantId: string, email: stri
       signal: AbortSignal.timeout(4000),
     })
     if (!res.ok) console.error(`[optinbox] ${event} refused: ${res.status}`)
+  } catch (e) {
+    console.error(`[optinbox] ${event} not sent:`, (e as Error)?.message)
+  }
+}
+
+/** To the account's first admin, for events that start from the billing side. */
+export async function tellOptinBoxAdmin(event: Outcome, tenantId: string): Promise<void> {
+  if (!process.env.OPTINBOX_SECRET_KEY) return
+  try {
+    const admin = await (prisma as any).user.findFirst({ where: { tenant_id: tenantId, role: 'admin' }, orderBy: { created_at: 'asc' }, select: { email: true, name: true } })
+    if (admin) await tellOptinBox(event, tenantId, admin.email, admin.name)
   } catch (e) {
     console.error(`[optinbox] ${event} not sent:`, (e as Error)?.message)
   }

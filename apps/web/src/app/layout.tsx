@@ -14,6 +14,7 @@ import { organizationSchema, webSiteSchema, siteNavigationSchema } from '@/lib/s
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import Script from 'next/script'
 import { OptinBox } from '@/components/marketing/OptinBox'
+import { LeadAttribution } from '@/components/marketing/lead-attribution'
 
 // `variable` exposes the self-hosted font as a CSS var so Tailwind's `font-sans`
 // (and the html-level default) resolve to it — removing any reliance on a
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <PageCounter />
           <VisitTracker />
           <Analytics />
+          <LeadAttribution />
         </TrackersGate>
         <DemoDialog />
         <SpeedInsights />

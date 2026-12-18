@@ -12,6 +12,7 @@ import { WellLedHeroPanel, WellLedSection } from './well-led-home'
 import { PolicyCheckSection } from './policy-check-home'
 import type { PolicyCheckConfig } from '@/lib/policy-check-config'
 import { REVIEWS } from '@/lib/reviews'
+import { HomeEmailCapture } from './home-email-capture'
 import './home-page-v2.css'
 
 // The rebuilt home page.
@@ -276,6 +277,8 @@ export function HomePageV2({ s, showFree = false, why = [], policyCheck = null }
               <button className="pill pill-solid" type="submit">{s('hero.cta')}</button>
             </form>
             <p className="microcopy">{s('hero.microcopy')}</p>
+            <p className="microcopy">We may email you about setting up your trial. Unsubscribe any time. <Link href="/privacy">Privacy</Link></p>
+            <HomeEmailCapture />
             {/* Inside the hero, under the trial line. The hero gets extra bottom room (well-led-home.css) so the bottom cards stay clear of it. */}
             <WellLedHeroPanel />
           </div>

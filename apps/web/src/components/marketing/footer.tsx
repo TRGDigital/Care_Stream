@@ -228,16 +228,6 @@ export async function MarketingFooter() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="cslogo" src="/logo-color.svg" alt="CareStream" width={187} height={56} />
             </span>
-<div className="gyrewell-by" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, margin: '14px 0', textAlign: 'left', fontSize: 13, lineHeight: 1.5 }}>
-  <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ flex: 'none', display: 'inline-block' }}>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/gyrewell-logo.svg" alt="Gyrewell" width={104} height={28} loading="lazy" style={{ display: 'block', width: 104, height: 28 }} />
-  </a>
-  <div style={{ flex: '1 1 120px', minWidth: 0 }}>
-    <p style={{ margin: 0 }}>CareStream is a website built and managed by <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>Gyrewell</a></p>
-    <p style={{ margin: 0 }}>Address: Suite Ra01, 195-197 Wood Street, London, E17 3NU</p>
-  </div>
-</div>
             <p>Policy, training and CQC evidence for care services in England. Built by people who have sat through an inspection.</p>
             <div className="faddrrow">
               {/* Google Preferred Sources. Our own pill so it sits in the footer's type and
@@ -261,6 +251,22 @@ export async function MarketingFooter() {
             </Link>
           </div>
 
+<div style={{ margin: '28px 0' }}>
+<div className="gyrewell-by">
+  <style>{'.gyrewell-by{container-type:inline-size;width:100%;text-align:left}.gyrewell-by .gw-row{display:flex;align-items:center;gap:16px}.gyrewell-by .gw-logo{display:block!important;flex:none;margin:0!important;padding:0!important;line-height:0}.gyrewell-by .gw-logo img{display:block;width:112px;height:30px;margin:0}.gyrewell-by .gw-text{min-width:0;border-left:1px solid rgba(128,128,128,.4);padding:2px 0 2px 16px}.gyrewell-by .gw-text p{margin:0!important;padding:0!important;max-width:none!important;font-size:13px!important;line-height:1.5!important;letter-spacing:normal;text-transform:none;color:inherit!important}.gyrewell-by .gw-text a{display:inline!important;margin:0!important;padding:0!important;font:inherit!important;color:inherit!important;text-decoration:underline}@container (max-width:500px){.gyrewell-by .gw-row{flex-direction:column;align-items:flex-start;gap:8px}.gyrewell-by .gw-text{border-left:0;padding-left:0}}'}</style>
+  <div className="gw-row">
+    <a className="gw-logo" href="https://gyrewell.com/" target="_blank" rel="noopener">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/gyrewell-logo.svg" alt="Gyrewell" width={112} height={30} loading="lazy" />
+    </a>
+    <div className="gw-text">
+      <p>CareStream is a website built and managed by <a href="https://gyrewell.com/" target="_blank" rel="noopener">Gyrewell</a></p>
+      <p>Gyrewell is a trading name of TRG Digital Ltd</p>
+      <p>Suite Ra01, 195-197 Wood Street, London, E17 3NU</p>
+    </div>
+  </div>
+</div>
+</div>
           {/* Google Ads visitors only (ship-now.tsx): contact, terms and privacy in place of the columns. */}
           <PpcFooterLinks />
 

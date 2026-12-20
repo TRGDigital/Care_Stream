@@ -228,13 +228,15 @@ export async function MarketingFooter() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="cslogo" src="/logo-color.svg" alt="CareStream" width={187} height={56} />
             </span>
-<div className="gyrewell-by" style={{ display: 'grid', gap: 6, justifyItems: 'start', margin: '14px 0', fontSize: 14, lineHeight: 1.5 }}>
-  <p style={{ margin: 0 }}>CareStream is a website built and managed by <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>Gyrewell</a></p>
-  <p style={{ margin: 0 }}>Address: Suite Ra01, 195-197 Wood Street, London, E17 3NU</p>
-  <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ display: 'inline-block', marginTop: 4 }}>
+<div className="gyrewell-by" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, margin: '14px 0', textAlign: 'left', fontSize: 13, lineHeight: 1.5 }}>
+  <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ flex: 'none', display: 'inline-block' }}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src="/gyrewell-logo.svg" alt="Gyrewell" width={150} height={40} loading="lazy" style={{ width: 150, height: 40, maxWidth: '100%' }} />
+    <img src="/gyrewell-logo.svg" alt="Gyrewell" width={104} height={28} loading="lazy" style={{ display: 'block', width: 104, height: 28 }} />
   </a>
+  <div style={{ flex: '1 1 120px', minWidth: 0 }}>
+    <p style={{ margin: 0 }}>CareStream is a website built and managed by <a href="https://gyrewell.com/" target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>Gyrewell</a></p>
+    <p style={{ margin: 0 }}>Address: Suite Ra01, 195-197 Wood Street, London, E17 3NU</p>
+  </div>
 </div>
             <p>Policy, training and CQC evidence for care services in England. Built by people who have sat through an inspection.</p>
             <div className="faddrrow">

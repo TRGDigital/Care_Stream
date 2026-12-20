@@ -98,3 +98,13 @@ test('setting a hero works on a draft only, validates the address and alt text, 
     assert.equal((await post({ kind: 'scenario', slug: 'a-post', url: 'https://blob.example/h.jpg', alt: 'A warm scene at a kitchen table' })).status, 400)
   })
 })
+
+test('append adds sections before the closing section of a published post, once, and never to a draft', async () => {
+  const rows = { blog: [blog({ status: 'published', content: '<p>Old</p><h2>Common questions</h2><p>q</p>' }), blog({ id: 'b2', slug: 'draft-post' })], scn: [], col: [] }
+  await withServer(fakeDeps(rows), async base => {
+    const send = (slug: string) => fetch(`${base}/append`, { method: 'POST', headers: H, body: JSON.stringify({ kind: 'blog', slug, html: '<h2>New</h2><p>n</p>' }) })
+    assert.equal((await send('a-post')).status, 200); assert.equal((await send('a-post')).status, 200)
+    assert.equal(rows.blog[0].content, '<p>Old</p><h2>New</h2><p>n</p>\n<h2>Common questions</h2><p>q</p>')
+    assert.equal((await send('draft-post')).status, 409)
+  })
+})

@@ -25,6 +25,11 @@ const KINDS: Kind[] = ['blog', 'scenario', 'collection']
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const strip = (h: string) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 /** Removes anything that could run script from HTML the Desk sends. */
+const CLOSING = /^(sources|references|frequently asked|common questions|questions|faqs?|related|keep reading|the takeaway|in short|summary)/i
+export function appendSections(html: string, add: string): string {
+  for (const m of html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)) if (CLOSING.test(m[1].replace(/<[^>]+>/g, '').trim())) return `${html.slice(0, m.index)}${add}\n${html.slice(m.index)}`
+  return `${html}\n${add}`
+}
 export const cleanHtml = (h: string) => String(h ?? '').replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/<(script|style|iframe|object|embed)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/javascript:/gi, '')
 const faqList = (f: any): Array<{ q: string; a: string }> => (Array.isArray(f) ? f : []).map((x: any) => ({ q: String(x?.question ?? x?.q ?? ''), a: String(x?.answer ?? x?.a ?? '') })).filter(x => x.q)
 
@@ -78,7 +83,9 @@ export function createDeskRouter(d: DeskDeps): Router {
     try {
       const kind = String(req.query.kind ?? 'all'), status = String(req.query.status ?? 'draft')
       const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100))
-      const where = status === 'all' ? { status: { in: ['draft', 'published'] } } : { status: status === 'published' ? 'published' : 'draft' }
+      // ?slug=x answers with that one item, however old it is (the list is capped, newest first).
+      const slug = String(req.query.slug ?? '')
+      const where = { ...(status === 'all' ? { status: { in: ['draft', 'published'] } } : { status: status === 'published' ? 'published' : 'draft' }), ...(SLUG.test(slug) ? { slug } : {}) }
       const items: any[] = []
       if (kind === 'blog' || kind === 'all') items.push(...(await d.prisma.blogPost.findMany({ where, orderBy: { updated_at: 'desc' }, take: limit })).map(blogItem))
       if (kind === 'scenario' || kind === 'all') items.push(...(await d.prisma.scenarioPage.findMany({ where, orderBy: { updated_at: 'desc' }, take: limit })).map(scenarioItem))
@@ -141,6 +148,25 @@ export function createDeskRouter(d: DeskDeps): Router {
       if (!row) { res.status(404).json({ ok: false, error: 'Not found.' }); return }
       await d.prisma[model].update({ where: { slug: a.slug }, data: { status: 'draft' } })
       res.json({ ok: true, status: 'draft' })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  // Adds new sections to a PUBLISHED blog post, after the owner approves them in the Desk. The existing text is never changed:
+  // the sections go before the closing section (FAQs, sources, related) or at the end.
+  r.post('/append', async (req, res) => {
+    const slug = String(req.body?.slug ?? ''), add = cleanHtml(String(req.body?.html ?? '')).trim()
+    if (req.body?.kind !== 'blog' || !SLUG.test(slug)) { res.status(400).json({ ok: false, error: 'kind must be blog, with a slug.' }); return }
+    if (!/^<h2[\s>]/i.test(add) || add.length > 20000) { res.status(400).json({ ok: false, error: 'html must be new sections starting with an h2.' }); return }
+    try {
+      const p = await d.prisma.blogPost.findUnique({ where: { slug } })
+      if (!p || p.status !== 'published') { res.status(409).json({ ok: false, error: 'No published blog post with that slug.' }); return }
+      if (!String(p.content ?? '').includes(add)) {
+        await d.prisma.blogPost.update({ where: { id: p.id }, data: { content: appendSections(String(p.content ?? ''), add) } })
+        await quiet(() => d.logPageEvent(`/blog/${slug}`, 'refreshed', 'New sections added from the Content Desk'))
+        await quiet(() => d.queueWebsiteReindex(`/blog/${slug}`))
+        await quiet(() => d.submitUrlsForIndexing([live(`/blog/${slug}`)], { source: 'blog', blogPostId: p.id, refresh: true }))
+      }
+      res.json({ ok: true, url: live(`/blog/${slug}`) })
     } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
   })
 

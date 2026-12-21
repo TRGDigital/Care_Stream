@@ -89,7 +89,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AltMapProvider>
         <TrackersGate>
           <CookieConsent />
-        <OptinBox siteKey="ob_t3a2zejn" consentKey="cookie_consent" off={['/platform', '/portal', '/admin', '/auth', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-email', '/start', '/policy-review', '/review', '/validate', '/go', '/lp', '/basket', '/buy']} />
+          {/* Never on signed-in pages. The (admin) and (portal) folders add nothing to the address, so each page
+              inside them has to be listed here by its own path. Add to this list when you add one. */}
+          <OptinBox siteKey="ob_t3a2zejn" consentKey="cookie_consent" off={['/platform', '/portal', '/admin', '/auth', '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-email', '/start', '/policy-review', '/review', '/validate', '/go', '/lp', '/basket', '/buy', '/account', '/analytics', '/app-console', '/audits', '/billing', '/chat', '/cqc', '/cqc-questions', '/dashboard', '/family', '/gaps', '/group', '/guides', '/holiday', '/holiday-requests', '/incentives', '/knowledge', '/licences', '/my-holidays', '/my-notifications', '/notifications', '/onboarding', '/policies', '/policy-check', '/progress', '/queries', '/releases', '/settings', '/staff', '/stress-testing', '/support', '/tablet', '/training', '/translation-review', '/workforce']} />
           {/* The anonymous head count: every visitor, no cookies, nothing stored (components/marketing/page-counter.tsx). */}
           <PageCounter />
           <VisitTracker />

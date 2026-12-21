@@ -20,7 +20,7 @@ import { SupervisionRecordModal } from '@/components/admin/supervision-record-mo
 import { MATRIX_STATUS, MatrixBadge } from '@/components/admin/training/training-matrix-shared'
 import {
   ArrowLeft, Award, BadgeCheck, Bell, BookOpen, Brain, CalendarDays, CheckCircle2, ClipboardList, Clock, Download, Globe, GraduationCap,
-  Lightbulb, ListChecks, Loader2, MessageSquare, Paperclip, Pencil, RefreshCw, RotateCcw, ShieldAlert, TrendingUp, XCircle,
+  Lightbulb, ListChecks, Loader2, MessageSquare, MoreVertical, Paperclip, Pencil, RefreshCw, RotateCcw, ShieldAlert, Trash2, TrendingUp, XCircle,
 } from 'lucide-react'
 
 // Admin-facing explanations for each section of the record.
@@ -196,6 +196,7 @@ export default function StaffRecordPage() {
   const [note,     setNote]     = useState('')
   const [busy,     setBusy]     = useState<string | null>(null)
   const [certItem, setCertItem] = useState<any>(null)
+  const [menuFor,  setMenuFor]  = useState<string | null>(null)
   useAskPageContext(id ? { page: 'staff-member', label: rec?.user?.name ? `${rec.user.name}'s staff page` : 'a staff member\'s page', staffUserId: id, staffName: rec?.user?.name } : null)
   const [practicalModal, setPracticalModal] = useState<{ enrollmentId: string; moduleName: string; note: string } | null>(null)
 
@@ -250,6 +251,16 @@ export default function StaffRecordPage() {
     setBusy(enrollmentId)
     try { await createApiClient(token).training.reset(enrollmentId); load() }
     catch { setNote('Could not reset module.') } finally { setBusy(null) }
+  }
+  async function deleteAllocation(m: any) {
+    setMenuFor(null)
+    const who = rec?.user?.name ?? 'this person'
+    const lost = m.status === 'complete' ? ' They have completed it: the completion, score and certificate will be permanently deleted.'
+      : m.status === 'not_started' ? '' : ' Their answers and progress will be permanently deleted.'
+    if (!confirm(`Delete the training allocation "${m.module_name}" for ${who}? It will be removed from their staff hub.${lost}`)) return
+    setBusy(m.enrollment_id); setNote('')
+    try { await createApiClient(token).training.removeEnrollment(m.enrollment_id); setNote('Training allocation deleted.'); load() }
+    catch { setNote('Could not delete the training allocation.') } finally { setBusy(null) }
   }
   async function markReviewed() {
     setBusy('review'); setNote('')
@@ -598,6 +609,19 @@ export default function StaffRecordPage() {
                             {busy === m.enrollment_id ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />} Reset
                           </button>
                         )}
+                        <div className="relative ml-auto">
+                          <button onClick={() => setMenuFor(menuFor === m.enrollment_id ? null : m.enrollment_id)} disabled={busy === m.enrollment_id}
+                            title="More options" aria-label={`More options for ${m.module_name}`} aria-haspopup="menu" aria-expanded={menuFor === m.enrollment_id}
+                            className="rounded p-1 text-neutral-mid hover:bg-neutral-light hover:text-neutral-dark disabled:opacity-50"><MoreVertical size={14} /></button>
+                          {menuFor === m.enrollment_id && (
+                            <>
+                              <div className="fixed inset-0 z-10" onClick={() => setMenuFor(null)} />
+                              <div role="menu" className="absolute right-0 z-20 mt-1 whitespace-nowrap rounded-lg border border-gray-100 bg-white py-1 shadow-lg">
+                                <button role="menuitem" onClick={() => deleteAllocation(m)} className="flex items-center gap-2 px-3 py-2 text-xs text-red-600 hover:bg-red-50"><Trash2 size={12} /> Delete training allocation</button>
+                              </div>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>

@@ -1112,13 +1112,16 @@ trainingRouter.post('/enrollments/:id/reset', async (req: Request, res: Response
   }
 })
 
-// DELETE /training/enrollments/:id — remove enrollment
-trainingRouter.delete('/enrollments/:id', async (req: Request, res: Response) => {
+// DELETE /training/enrollments/:id — admin: delete an allocation. Their answers go with it (cascade).
+trainingRouter.delete('/enrollments/:id', requireAdmin, async (req: Request, res: Response) => {
   const tenantId = (req as any).user.tenant_id
   try {
-    await (prisma as any).trainingEnrollment.deleteMany({
-      where: { id: req.params.id, tenant_id: tenantId },
-    })
+    const id = String(req.params.id)
+    const removed = await (prisma as any).trainingEnrollment.deleteMany({ where: { id, tenant_id: tenantId } })
+    if (!removed.count) { err(res, 'NOT_FOUND', 'Enrollment not found', 404); return }
+    // A supervision action that asked for this course stays open, without pointing at a record that has gone.
+    await (prisma as any).supervisionAction.updateMany({ where: { tenant_id: tenantId, enrollment_id: id }, data: { enrollment_id: null } })
+      .catch((e: any) => console.error('[training/delete] supervision action unlink failed:', e?.message ?? e))
     ok(res, { deleted: true })
   } catch (e: any) {
     err(res, 'DELETE_FAILED', e.message, 500)

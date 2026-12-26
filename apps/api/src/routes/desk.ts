@@ -25,10 +25,28 @@ const KINDS: Kind[] = ['blog', 'scenario', 'collection']
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const strip = (h: string) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 /** Removes anything that could run script from HTML the Desk sends. */
-const CLOSING = /^(sources|references|frequently asked|common questions|questions|faqs?|related|keep reading|the takeaway|in short|summary)/i
+const CLOSING = /^(conclusion|final thoughts|(the )?bottom line|in summary|summary|in short|wrapping up|the takeaway|sources|references|frequently asked|common questions|questions( and answers| people ask)?$|faqs?|related|keep reading)/i
+/**
+ * New sections belong inside the article: before its conclusion or other closing section, and before any
+ * product section that leads into it. With no named ending they go before the last section.
+ */
+export function placeSections(html: string, headings: string[]): string | null {
+  const heads = [...html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)].map(m => ({ at: m.index ?? 0, text: strip(m[1] ?? '') }))
+  const i = heads.findIndex(h => h.text === headings[0])
+  // Only the exact added block, with nothing else after it, is ever lifted.
+  if (i < 0 || heads.length - i !== headings.length || !heads.slice(i).every((h, n) => h.text === headings[n])) return null
+  const at = heads[i]!.at
+  return appendSections(html.slice(0, at).replace(/\n+$/, ''), html.slice(at).trim())
+}
 export function appendSections(html: string, add: string): string {
-  for (const m of html.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi)) if (CLOSING.test(m[1].replace(/<[^>]+>/g, '').trim())) return `${html.slice(0, m.index)}${add}\n${html.slice(m.index)}`
-  return `${html}\n${add}`
+  const heads = [...html.matchAll(/<h([12])\b[^>]*>([\s\S]*?)<\/h\1>/gi)].map(m => ({ at: m.index ?? 0, text: strip(m[2] ?? '') }))
+  // A heading such as "In short" at the top of a post is a summary, not the ending.
+  let k = heads.findIndex(h => h.at >= html.length * 0.3 && CLOSING.test(h.text))
+  if (k < 0 && heads.length >= 2) k = heads.length - 1
+  if (k < 0) return `${html}\n${add}`
+  while (k > 0 && /carestream/i.test(heads[k - 1]!.text)) k--
+  const at = heads[k]!.at
+  return `${html.slice(0, at)}${add}\n${html.slice(at)}`
 }
 export const cleanHtml = (h: string) => String(h ?? '').replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/<(script|style|iframe|object|embed)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/javascript:/gi, '')
 const faqList = (f: any): Array<{ q: string; a: string }> => (Array.isArray(f) ? f : []).map((x: any) => ({ q: String(x?.question ?? x?.q ?? ''), a: String(x?.answer ?? x?.a ?? '') })).filter(x => x.q)
@@ -167,6 +185,24 @@ export function createDeskRouter(d: DeskDeps): Router {
         await quiet(() => d.submitUrlsForIndexing([live(`/blog/${slug}`)], { source: 'blog', blogPostId: p.id, refresh: true }))
       }
       res.json({ ok: true, url: live(`/blog/${slug}`) })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  // Moves sections that were added earlier, and ended up after the conclusion, back inside the article. Nothing is rewritten:
+  // the block from the first of those headings to the end is lifted and put where new sections now go.
+  r.post('/place', async (req, res) => {
+    const slug = String(req.body?.slug ?? ''), wanted = (Array.isArray(req.body?.headings) ? req.body.headings : []).map((h: unknown) => strip(String(h)))
+    if (req.body?.kind !== 'blog' || !SLUG.test(slug) || !wanted.length) { res.status(400).json({ ok: false, error: 'kind must be blog, with a slug and headings.' }); return }
+    try {
+      const p = await d.prisma.blogPost.findUnique({ where: { slug } })
+      if (!p || p.status !== 'published') { res.status(409).json({ ok: false, error: 'No published blog post with that slug.' }); return }
+      const content = String(p.content ?? ''), next = placeSections(content, wanted)
+      if (next === null) { res.status(409).json({ ok: false, error: 'Those sections are not the last thing on the page, so nothing was moved.' }); return }
+      if (next !== content) {
+        await d.prisma.blogPost.update({ where: { id: p.id }, data: { content: next } })
+        await quiet(() => d.logPageEvent(`/blog/${slug}`, 'refreshed', 'Sections moved into the article from the Content Desk'))
+      }
+      res.json({ ok: true, url: live(`/blog/${slug}`), moved: next !== content })
     } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
   })
 

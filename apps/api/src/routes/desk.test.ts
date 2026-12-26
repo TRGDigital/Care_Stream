@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import express from 'express'
-import { createDeskRouter, cleanHtml, tokenOk, type DeskDeps } from './desk'
+import { createDeskRouter, cleanHtml, tokenOk, type DeskDeps , appendSections, placeSections } from './desk'
 
 const TOKEN = 'x'.repeat(40)
 const calls: string[] = []
@@ -100,11 +100,31 @@ test('setting a hero works on a draft only, validates the address and alt text, 
 })
 
 test('append adds sections before the closing section of a published post, once, and never to a draft', async () => {
-  const rows = { blog: [blog({ status: 'published', content: '<p>Old</p><h2>Common questions</h2><p>q</p>' }), blog({ id: 'b2', slug: 'draft-post' })], scn: [], col: [] }
+  const rows = { blog: [blog({ status: 'published', content: '<p>Old body text of the article.</p><h2>Common questions</h2><p>q</p>' }), blog({ id: 'b2', slug: 'draft-post' })], scn: [], col: [] }
   await withServer(fakeDeps(rows), async base => {
     const send = (slug: string) => fetch(`${base}/append`, { method: 'POST', headers: H, body: JSON.stringify({ kind: 'blog', slug, html: '<h2>New</h2><p>n</p>' }) })
     assert.equal((await send('a-post')).status, 200); assert.equal((await send('a-post')).status, 200)
-    assert.equal(rows.blog[0].content, '<p>Old</p><h2>New</h2><p>n</p>\n<h2>Common questions</h2><p>q</p>')
+    assert.equal(rows.blog[0].content, '<p>Old body text of the article.</p><h2>New</h2><p>n</p>\n<h2>Common questions</h2><p>q</p>')
     assert.equal((await send('draft-post')).status, 409)
   })
+})
+
+test('new sections go inside the article, not after its ending', () => {
+  const body = `<h2>One</h2><p>${'a'.repeat(200)}</p>`
+  const add = '<h2>New</h2><p>n</p>'
+  // before the conclusion, whatever level it was typed as, and before the product section leading into it
+  assert.equal(appendSections(`${body}<h2>How does CareStreamAI help?</h2><p>p</p><h1>Conclusion</h1><p>c</p>`, add), `${body}${add}\n<h2>How does CareStreamAI help?</h2><p>p</p><h1>Conclusion</h1><p>c</p>`)
+  // no named ending: before the last section
+  assert.equal(appendSections(`${body}<h2>Agree the wording</h2><p>x</p>`, add), `${body}${add}\n<h2>Agree the wording</h2><p>x</p>`)
+  // a summary box at the top is not the ending
+  assert.equal(appendSections(`<h2>In short</h2>${body}<h2>Sources</h2><ul></ul>`, add), `<h2>In short</h2>${body}${add}\n<h2>Sources</h2><ul></ul>`)
+  assert.equal(appendSections('<p>x</p>', add), `<p>x</p>\n${add}`)
+})
+
+test('sections left after the conclusion are moved inside, and nothing else is touched', () => {
+  const body = `<h2>One</h2><p>${'a'.repeat(200)}</p>`
+  const page = `${body}<h1>Conclusion</h1><p>c</p>\n<h2>Q one?</h2><p>1</p><h2>Q two?</h2><p>2</p>`
+  assert.equal(placeSections(page, ['Q one?', 'Q two?']), `${body}<h2>Q one?</h2><p>1</p><h2>Q two?</h2><p>2</p>\n<h1>Conclusion</h1><p>c</p>`)
+  assert.equal(placeSections(page, ['Q one?']), null)
+  assert.equal(placeSections(page, ['Missing?']), null)
 })

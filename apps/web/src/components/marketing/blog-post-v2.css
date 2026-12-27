@@ -102,9 +102,6 @@
 .bpost-v2 .bart a{color:var(--accent)}
 .bpost-v2 .bart strong{color:var(--ink)}
 .bpost-v2 .bart img{max-width:100%;height:auto;border-radius:12px}
-.bpost-v2 .btable{overflow-x:auto;margin:0 0 24px}
-.bpost-v2 .bart table{width:100%;border-collapse:collapse;font-size:.94rem}
-.bpost-v2 .bart th,.bpost-v2 .bart td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.55}
 .bpost-v2 .bart th{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .bpost-v2 .bart td:first-child{font-weight:600;color:var(--ink)}
 .bpost-v2 .bart blockquote{margin:0 0 24px;padding:2px 0 2px 20px;border-left:3px solid var(--accent);

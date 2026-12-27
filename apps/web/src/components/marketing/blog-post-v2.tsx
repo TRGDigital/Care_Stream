@@ -7,6 +7,7 @@ import { BlogCta, BLOG_CTA_TYPES, CtaArrow } from './blog-cta'
 import { RelatedScroller } from './related-scroller'
 import { BlogTocRail } from './blog-toc-rail'
 import './blog-post-v2.css'
+import { labelTables } from '@/lib/label-tables'
 
 // A blog post in the theme's template (blog/template.html in the theme preview): the head with
 // category, date, read time and byline; the feature image; a contents rail beside the article;
@@ -55,7 +56,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return '' } }
 
 // The theme's body treatments that the editor's HTML does not carry itself: the opening paragraph
-// is set as a standfirst, and a table scrolls sideways inside its own box on a narrow screen.
+// is set as a standfirst, and table cells carry their column name so rows stack on a narrow screen.
 function dressBody(html: string) {
   const firstH2 = html.search(/<h2[\s>]/i)
   const firstP = html.search(/<p(\s|>)/i)
@@ -65,7 +66,7 @@ function dressBody(html: string) {
       html = html.slice(0, firstP) + `<p class="intro"${tag[1] ?? ''}>` + html.slice(firstP + tag[0].length)
     }
   }
-  return html.replace(/<table[\s\S]*?<\/table>/gi, t => `<div class="btable">${t}</div>`)
+  return labelTables(html)
 }
 
 export function BlogPostV2({ post, related }: { post: BlogPostV2Data; related: BlogRelatedV2[] }) {

@@ -353,3 +353,17 @@ html[data-hub-contrast="1"] .opacity-60:not(button):not([disabled]) { opacity: 0
 .ask-slide-in { animation: askSlideIn 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .ask-slide-in { animation: none; } }
 
+/* Article tables. No sideways scrolling: on a phone each row stacks into a card. */
+table.rtable { display: table !important; table-layout: auto !important; width: 100%; max-width: 100%; border-collapse: collapse; overflow: visible !important; margin: 1.25em 0; font-size: .95em; line-height: 1.45; }
+table.rtable th, table.rtable td { text-align: left; vertical-align: top; padding: 11px 12px; border: 0; border-bottom: 1px solid rgba(0, 0, 0, .12); white-space: normal; word-break: normal; overflow-wrap: break-word; }
+table.rtable th { background: rgba(0, 0, 0, .04); font-weight: 700; }
+@media (max-width: 640px) {
+  table.rtable, table.rtable tbody, table.rtable tr, table.rtable td { display: block !important; width: 100% !important; box-sizing: border-box; }
+  table.rtable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.rtable tbody tr { border: 1px solid rgba(0, 0, 0, .14); border-radius: 14px; padding: 8px 14px; margin-bottom: 10px; }
+  table.rtable td { border: 0; padding: 5px 0; }
+  table.rtable td::before { content: attr(data-label); display: block; font-size: .8em; font-weight: 700; opacity: .65; }
+  table.rtable td[data-label=""]::before { content: none; }
+}
+/* A table written without <thead>: hide its header row on phones too, the cells carry the labels. */
+@media (max-width: 640px) { table.rtable tr:not(:has(td)) { position: absolute; width: 1px !important; height: 1px; overflow: hidden; clip-path: inset(50%); } }

@@ -1,11 +1,16 @@
 // Split a blog post's HTML body into (slots + 1) chunks at paragraph boundaries near evenly-spaced
-// positions, so CTAs can be woven in between. Cuts only ever fall right after a top-level </p>, so
+// positions, so CTAs can be woven in between. Cuts only ever fall right after a </p> that is not inside a table, so
 // no element is broken. Returns [html] unchanged when the post is too short to split cleanly.
 export function splitHtmlForCtas(html: string, slots = 2): string[] {
   const ends: number[] = []
   const re = /<\/p>/gi
   let m: RegExpExecArray | null
-  while ((m = re.exec(html))) ends.push(m.index + m[0].length)
+  // A </p> inside a table is not a place to cut: it would split the table in two.
+  const tables = Array.from(html.matchAll(/<table\b[\s\S]*?<\/table>/gi), (t) => [t.index!, t.index! + t[0].length])
+  while ((m = re.exec(html))) {
+    const end = m.index + m[0].length
+    if (!tables.some(([from, to]) => end > from && end < to)) ends.push(end)
+  }
 
   const total = html.length
   // Need enough paragraphs, and enough length, to place cuts with breathing room.

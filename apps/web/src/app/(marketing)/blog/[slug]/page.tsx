@@ -11,6 +11,7 @@ import { absoluteImage, DEFAULT_OG_IMAGE } from '@/lib/page-meta'
 import { buildBlogToc } from '@/lib/blog-toc'
 import { Fragment } from 'react'
 import { splitHtmlForCtas } from '@/lib/blog-cta'
+import { labelTables } from '@/lib/label-tables'
 import { BlogCta, BLOG_CTA_TYPES } from '@/components/marketing/blog-cta'
 import { BlogPostV2 } from '@/components/marketing/blog-post-v2'
 import { isV2 } from '@/lib/v2-rollout'
@@ -178,7 +179,7 @@ export default async function BlogPostPage({ params, searchParams }: {
   const sources = (post.sources ?? []).filter(s => s?.url)
   const faqs = (post.faqs ?? []).filter(f => f?.question?.trim() && f?.answer?.trim())
   const { html: builtHtml, headings } = buildBlogToc(post.content)
-  const bodyHtml = cleanBodyLinks(builtHtml)          // repairs pasted links such as "(https://..." or "england.nhs.uk/..." that a browser would read as a path on this site
+  const bodyHtml = labelTables(cleanBodyLinks(builtHtml))         // repairs pasted links such as "(https://..." or "england.nhs.uk/..." that a browser would read as a path on this site
 
   return (
     <>

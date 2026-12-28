@@ -14,7 +14,8 @@ import { isV2 } from '@/lib/v2-rollout'
 import { THEME_IMAGES } from '@/lib/theme-images'
 import { KeywordHighlighter } from '@/components/marketing/keyword-highlighter'
 import { relatedData } from '@/lib/related-fetch'
-import { cleanHref } from '@/lib/clean-href'
+import { cleanBodyLinks, cleanHref } from '@/lib/clean-href'
+import { labelTables } from '@/lib/label-tables'
 import { relatedBlockHtml } from '@/lib/related-block'
 
 // An ecommerce-style collection page: copy, the six products it sells, deeper copy, FAQs,
@@ -164,8 +165,10 @@ async function CollectionPageBody(
 ) {
   const { slug } = await params
   const preview = await previewOf(searchParams)
-  const c = await getCollection(slug, preview)
-  if (!c) notFound()
+  const found = await getCollection(slug, preview)
+  if (!found) notFound()
+  // The stored body as drawn: pasted links repaired, and table cells given their column name so rows stack on a phone.
+  const c = { ...found, body: labelTables(cleanBodyLinks(found.body ?? '')) }
   // Related guides sit in the lower half, merged with the "Browse the rest of the library" strip: at most
   // 6 links (the cluster's collections and guides first, then See all), so the buy buttons keep the page.
   const related = await relatedData(c.topic_cluster, c.slug, preview, 6)

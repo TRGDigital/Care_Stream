@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import express from 'express'
-import { createDeskRouter, cleanHtml, tokenOk, type DeskDeps , appendSections, placeSections } from './desk'
+import { createDeskRouter, cleanHtml, tokenOk, type DeskDeps , appendSections, placeSections, keepPictures, splitCollection, BODY_MARK } from './desk'
 
 const TOKEN = 'x'.repeat(40)
 const calls: string[] = []
@@ -127,4 +127,53 @@ test('sections left after the conclusion are moved inside, and nothing else is t
   assert.equal(placeSections(page, ['Q one?', 'Q two?']), `${body}<h2>Q one?</h2><p>1</p><h2>Q two?</h2><p>2</p>\n<h1>Conclusion</h1><p>c</p>`)
   assert.equal(placeSections(page, ['Q one?']), null)
   assert.equal(placeSections(page, ['Missing?']), null)
+})
+
+const PIC = '<p><img src="https://x/a.jpg" alt="Training matrix screen" loading="lazy" /></p>\n<p>Figure: the training matrix.</p>'
+const col = (o: any = {}) => ({ id: 'c', slug: 'c-1', title: 'Old title', status: 'published', intro: '<p>Old intro</p>', body: `<h2>Old</h2>\n<p>Old body</p>\n${PIC}`, meta_title: 'm', meta_description: 'd', faqs: [{ question: 'Q?', answer: 'A.' }], ...o })
+const NEW = '<p>New opening</p>\n<h2>Booking</h2>\n<p>About booking.</p>\n<h2>The training matrix</h2>\n<table><thead><tr><th>A</th></tr></thead><tbody><tr><td>matrix</td></tr></tbody></table>\n<h2>Conclusion</h2>\n<p>End.</p>'
+
+test('a collection splits at the first heading, and pictures move to the section that matches them', () => {
+  assert.deepEqual(splitCollection('<p>i</p>\n<h2>x</h2>'), { intro: '<p>i</p>', body: '<h2>x</h2>' })
+  assert.deepEqual(splitCollection('<h2>x</h2>'), { body: '<h2>x</h2>' })
+  assert.deepEqual(splitCollection(`<p>a</p>\n${BODY_MARK}\n<p>b</p>`), { intro: '<p>a</p>', body: '<p>b</p>' })
+  const out = keepPictures(`<h2>Old</h2>${PIC}`, NEW)
+  assert.ok(out.indexOf(PIC) > out.indexOf('</table>') && out.indexOf(PIC) < out.indexOf('<h2>Conclusion'))
+  assert.equal(keepPictures(`<h2>Old</h2>${PIC}`, '<h2>n</h2><img src="y">'), '<h2>n</h2><img src="y">')
+  assert.equal(keepPictures('<p>none</p>', NEW), NEW)
+  assert.ok(keepPictures(PIC, '<p>no headings</p>').includes(PIC))
+})
+test('page then replace then posting previous back restores a collection and a blog exactly', async () => {
+  const rows = { blog: [blog({ status: 'published', content: `<h2>Old</h2>\n<p>Old</p>\n${PIC}`, faqs: null })], scn: [], col: [col()] }
+  const before = structuredClone(rows)
+  await withServer(fakeDeps(rows), async base => {
+    const send = async (b: any) => (await fetch(`${base}/replace`, { method: 'POST', headers: H, body: JSON.stringify(b) })).json() as any
+    for (const [kind, slug] of [['collection', 'c-1'], ['blog', 'a-post']] as const) {
+      calls.length = 0
+      const got = await (await fetch(`${base}/page?kind=${kind}&slug=${slug}`, { headers: H })).json() as any
+      const r = await send({ kind, slug, html: NEW, title: 'New title', meta_title: '', faqs: [{ q: 'New?', a: 'Yes.' }] })
+      assert.equal(r.ok, true); assert.deepEqual(r.previous, { ...got.page, restore: true }); assert.equal(r.url, `https://www.example.test/${kind}/${slug}`)
+      assert.ok(calls.includes(`log refreshed /${kind}/${slug}`) && calls.includes(`reindex /${kind}/${slug}`) && calls.includes(`index https://www.example.test/${kind}/${slug}`))
+      const now: any = kind === 'blog' ? rows.blog[0] : rows.col[0]
+      assert.equal(now.title, 'New title'); assert.equal(now.status, 'published'); assert.equal(now.meta_description, kind === 'blog' ? 'D' : 'd')
+      assert.ok((kind === 'blog' ? now.content : now.body).includes(PIC))
+      if (kind === 'collection') assert.equal(now.intro, '<p>New opening</p>')
+      assert.equal((await send({ kind, slug, ...r.previous })).ok, true)
+    }
+  })
+  assert.deepEqual(rows.col[0], before.col[0])
+  assert.deepEqual(rows.blog[0], { ...before.blog[0], faqs: [] })
+})
+test('page and replace refuse drafts, unknown kinds and bad input, and write nothing', async () => {
+  const rows = { blog: [blog()], scn: [], col: [col()] }, before = structuredClone(rows)
+  await withServer(fakeDeps(rows), async base => {
+    const post = async (b: any) => (await fetch(`${base}/replace`, { method: 'POST', headers: H, body: JSON.stringify(b) })).status
+    const get = async (q: string) => (await fetch(`${base}/page?${q}`, { headers: H })).status
+    assert.equal(await get('kind=blog&slug=a-post'), 404); assert.equal(await get('kind=scenario&slug=c-1'), 404); assert.equal(await get('kind=collection&slug=nope'), 404); assert.equal(await get('kind=collection&slug=Bad%20Slug'), 400)
+    assert.equal(await post({ kind: 'blog', slug: 'a-post', html: NEW }), 404)
+    const c = { kind: 'collection', slug: 'c-1' }
+    for (const bad of [{}, { html: 5 }, { html: 'x'.repeat(100_001) }, { html: '<script>a()</script>' }, { faqs: [{ q: 'x' }] }, { faqs: 'no' }, { title: '' }]) assert.equal(await post({ ...c, ...bad }), 400)
+    assert.equal((await fetch(`${base}/page?kind=collection&slug=c-1`)).status, 401)
+  })
+  assert.deepEqual(rows, before)
 })

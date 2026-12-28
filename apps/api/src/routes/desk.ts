@@ -5,6 +5,8 @@
 //   GET  /desk/drafts?kind=blog|scenario|collection|all&status=draft|published|all&limit=100
 //   POST /desk/publish     { kind, slug }   the same effects as publishing in /platform/blog (publication date, reindex, indexing queue)
 //   POST /desk/unpublish   { kind, slug }   back to draft
+//   GET  /desk/page?kind=blog|collection&slug=   the editorial text of a published page
+//   POST /desk/replace     { kind, slug, html, title?, meta_title?, meta_description?, faqs? }   replaces that text; answers with "previous" for undo
 //   POST /desk/draft       { kind: 'blog', ... }  saves a blog DRAFT through the same importer the nightly routines use (never publishes, never touches a published post)
 //
 // Authenticated with DESK_TOKEN (at least 32 characters), separate from CONTENT_ROUTINE_TOKEN and from the platform login. Nothing here deletes content.
@@ -49,6 +51,40 @@ export function appendSections(html: string, add: string): string {
   return `${html.slice(0, at)}${add}\n${html.slice(at)}`
 }
 export const cleanHtml = (h: string) => String(h ?? '').replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/<(script|style|iframe|object|embed)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/javascript:/gi, '')
+/** Marks where a collection's short intro (above the product grid) ends and its main text (below the grid) begins. */
+export const BODY_MARK = '<!-- desk:body -->'
+export function splitCollection(html: string): { intro?: string; body: string } {
+  const m = html.indexOf(BODY_MARK)
+  if (m >= 0) return { intro: html.slice(0, m).replace(/\n$/, ''), body: html.slice(m + BODY_MARK.length).replace(/^\n/, '') }
+  const h = html.search(/<h2[\s>]/i)
+  if (h <= 0 || !html.slice(0, h).trim()) return { body: html }      // no opening text before the first heading: the intro stays as it is
+  return { intro: html.slice(0, h).trim(), body: html.slice(h).trim() }
+}
+const PICTURE = /<figure\b[\s\S]*?<\/figure>|<p>\s*<img\b[^>]*>\s*<\/p>(?:\s*<p>\s*(?:<em>)?\s*Figure:(?:(?!<\/p>)[\s\S])*<\/p>)?|<img\b[^>]*>/gi
+const words = (h: string) => new Set((strip(h) + ' ' + [...h.matchAll(/\balt="([^"]*)"/gi)].map(m => m[1]).join(' ')).toLowerCase().match(/[a-z]{5,}/g) ?? [])
+/**
+ * Pictures inside the text stay. New text that brings no picture of its own takes the old ones (with their captions), each at the
+ * end of the section that shares most words with it, one to a section, never in the closing sections.
+ */
+export function keepPictures(before: string, after: string): string {
+  const pics = before.match(PICTURE) ?? []
+  if (!pics.length || /<img\b/i.test(after)) return after
+  const parts = after.split(/(?=<h2[\s>])/i)
+  const open = parts.map((p, i) => {
+    const head = strip(/^<h2\b[^>]*>([\s\S]*?)<\/h2>/i.exec(p)?.[1] ?? '')
+    return head && !CLOSING.test(head) && !/carestream/i.test(head) ? i : -1
+  }).filter(i => i >= 0)
+  const at = new Map<number, string[]>()
+  pics.forEach((pic, n) => {
+    const free = open.filter(i => !at.has(i))
+    const pool = free.length ? free : open.length ? open : [parts.length - 1]
+    const want = words(pic), even = ((n + 1) * parts.length) / (pics.length + 1)
+    const score = (i: number) => [...words(parts[i]!)].filter(w => want.has(w)).length
+    const best = pool.reduce((a, b) => (score(b) > score(a) || (score(b) === score(a) && Math.abs(b - even) < Math.abs(a - even)) ? b : a))
+    at.set(best, [...(at.get(best) ?? []), pic])
+  })
+  return parts.map((p, i) => (at.has(i) ? `${p.replace(/\s+$/, '')}\n${at.get(i)!.join('\n')}\n` : p)).join('')
+}
 const faqList = (f: any): Array<{ q: string; a: string }> => (Array.isArray(f) ? f : []).map((x: any) => ({ q: String(x?.question ?? x?.q ?? ''), a: String(x?.answer ?? x?.a ?? '') })).filter(x => x.q)
 
 export function tokenOk(header: string | undefined, want: string | undefined): boolean {
@@ -203,6 +239,64 @@ export function createDeskRouter(d: DeskDeps): Router {
         await quiet(() => d.logPageEvent(`/blog/${slug}`, 'refreshed', 'Sections moved into the article from the Content Desk'))
       }
       res.json({ ok: true, url: live(`/blog/${slug}`), moved: next !== content })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  // The editorial text of a PUBLISHED blog post or collection page, and its replacement. The address, hero, product cards,
+  // prices, related links and every other part of the page are drawn by the site and are not touched.
+  const editable = async (kind: string, slug: string, res: Response): Promise<any | null> => {
+    if (kind !== 'blog' && kind !== 'collection') { res.status(404).json({ ok: false, error: 'kind must be blog or collection.' }); return null }
+    if (!SLUG.test(slug)) { res.status(400).json({ ok: false, error: 'slug must be lowercase letters, digits and hyphens' }); return null }
+    const row = await d.prisma[kind === 'blog' ? 'blogPost' : 'collection'].findUnique({ where: { slug } })
+    if (!row || row.status !== 'published') { res.status(404).json({ ok: false, error: 'No published page with that slug.' }); return null }
+    return row
+  }
+  const pageOf = (kind: string, row: any) => ({
+    html: kind === 'blog' ? String(row.content ?? '') : `${row.intro ?? ''}\n${BODY_MARK}\n${row.body ?? ''}`,
+    title: String(row.title ?? ''), meta_title: row.meta_title ?? '', meta_description: row.meta_description ?? '', faqs: faqList(row.faqs),
+  })
+
+  r.get('/page', async (req, res) => {
+    try {
+      const kind = String(req.query.kind ?? ''), slug = String(req.query.slug ?? '')
+      const row = await editable(kind, slug, res); if (!row) return
+      res.json({ ok: true, url: live(`/${kind}/${slug}`), page: pageOf(kind, row) })
+    } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
+  })
+
+  r.post('/replace', async (req, res) => {
+    const b = req.body ?? {}, kind = String(b.kind ?? ''), slug = String(b.slug ?? '')
+    const bad = (error: string) => { res.status(400).json({ ok: false, error }) }
+    try {
+      const row = await editable(kind, slug, res); if (!row) return
+      // restore: true is sent back with "previous", so that fields which were empty before are emptied again.
+      const restore = b.restore === true
+      for (const k of ['html', 'title', 'meta_title', 'meta_description']) if (b[k] != null && typeof b[k] !== 'string') return bad(`${k} must be a string.`)
+      const faqs = b.faqs ?? null
+      if (faqs !== null && (!Array.isArray(faqs) || !faqs.every((f: any) => typeof f?.q === 'string' && f.q.trim() && typeof f?.a === 'string' && f.a.trim()))) return bad('faqs must be a list of {q, a}.')
+      const data: Record<string, unknown> = {}
+      const html = String(b.html ?? '')
+      if (html.trim()) {
+        if (html.length > 100_000) return bad('html is longer than 100,000 characters.')
+        const clean = cleanHtml(html)
+        if (!strip(clean)) return bad('html has no text.')
+        if (kind === 'blog') data.content = restore ? clean : keepPictures(String(row.content ?? ''), clean)
+        else {
+          const part = splitCollection(clean)
+          data.body = restore ? part.body : keepPictures(String(row.body ?? ''), part.body)
+          if (part.intro !== undefined && (restore || strip(part.intro))) data.intro = part.intro
+        }
+      }
+      for (const k of ['title', 'meta_title', 'meta_description'] as const) if (typeof b[k] === 'string' && (b[k].trim() || (restore && k !== 'title'))) data[k] = b[k]
+      if (faqs && (faqs.length || restore)) data.faqs = faqs.map((f: any) => ({ question: f.q, answer: f.a }))
+      if (!Object.keys(data).length) return bad('Nothing to replace.')
+      const previous = { ...pageOf(kind, row), restore: true }
+      await d.prisma[kind === 'blog' ? 'blogPost' : 'collection'].update({ where: { id: row.id }, data })
+      const path = `/${kind}/${slug}`
+      await quiet(() => d.logPageEvent(path, 'refreshed', 'Page text replaced from the Content Desk'))
+      await quiet(() => d.queueWebsiteReindex(path))
+      await quiet(() => d.submitUrlsForIndexing([live(path)], kind === 'blog' ? { source: 'blog', blogPostId: row.id, refresh: true } : { source: 'page', refresh: true }))
+      res.json({ ok: true, url: live(path), previous })
     } catch (e: any) { res.status(500).json({ ok: false, error: String(e?.message ?? e).slice(0, 160) }) }
   })
 

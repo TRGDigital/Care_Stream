@@ -171,7 +171,7 @@ export default function AuditRunPage() {
   const recsLocked = !!run?.ai_recommendations_locked
   const [report,    setReport]      = useState<any>(null)
   const [evidence,  setEvidence]    = useState<Map<string, any[]>>(new Map())
-  const saveTimer                   = useRef<NodeJS.Timeout>()
+  const saveTimer                   = useRef<NodeJS.Timeout>(undefined)
   // The signature box is only on the summary; leaving it clears the drawing, so clear what was captured too.
   useEffect(() => { setSignature(null) }, [section])
 

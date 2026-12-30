@@ -290,7 +290,7 @@ export default function EditablePolicyBody({
 
   return (
     <div ref={wrapRef} className={`relative ${canEdit ? 'cs-editable-policy' : ''}`}>
-      <div ref={ref as React.RefObject<HTMLDivElement>} className={className} />
+      <div ref={ref as React.RefObject<HTMLDivElement | null>} className={className} />
 
       {canEdit && !edit && error && (
         <p className="mt-2 flex items-start gap-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">

@@ -14,7 +14,7 @@ async function blogTitle(slug: string): Promise<string | null> {
   } catch { return null }
 }
 
-export default async function RegisterPage(props: { searchParams?: Record<string, string | string[] | undefined> | Promise<Record<string, string | string[] | undefined>> }) {
+export default async function RegisterPage(props: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const q = (await Promise.resolve(props.searchParams)) ?? {}
   const tierRaw = String(Array.isArray(q.tier) ? q.tier[0] : q.tier ?? '')
   const tier = tierRaw === 'free' ? 'free' : tierRaw === 'training_only' ? 'training_only' : 'full'

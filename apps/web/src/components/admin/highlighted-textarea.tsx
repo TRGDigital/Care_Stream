@@ -12,7 +12,7 @@ export function HighlightedTextarea({ value, onChange, baseline, textareaRef, ro
   onChange: (v: string) => void
   /** The wording as first suggested: anything not in it is highlighted. */
   baseline: string
-  textareaRef?: RefObject<HTMLTextAreaElement>
+  textareaRef?: RefObject<HTMLTextAreaElement | null>
   rows?: number
 }) {
   const own = useRef<HTMLTextAreaElement>(null)

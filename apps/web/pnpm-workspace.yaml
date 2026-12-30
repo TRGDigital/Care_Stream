@@ -1,3 +1,9 @@
 allowBuilds:
-  core-js: set this to true or false
-  unrs-resolver: set this to true or false
+  core-js: false
+  unrs-resolver: false
+
+# Next still allows an older sharp with a known remote code execution flaw (GHSA-2464-fhr4-w9xw).
+overrides:
+  sharp: 0.35.6
+  '@types/react': 19.3.4
+  '@types/react-dom': ^19.2.0

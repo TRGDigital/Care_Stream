@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import Link from 'next/link'
 import { PRODUCTS, STATEMENTS, HUB_PATH, hubHref } from '@/lib/well-led'
 import './well-led-home.css'

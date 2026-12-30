@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { use, useEffect, useMemo, useState } from 'react'
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? ''
 
@@ -21,8 +21,8 @@ type Module = {
 
 type Step = { type: 'overview' } | { type: 'section'; i: number } | { type: 'question'; i: number } | { type: 'done' }
 
-export default function ValidatePage({ params }: { params: { token: string } }) {
-  const { token } = params
+export default function ValidatePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = use(params)
   const [name, setName] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [password, setPassword] = useState('')

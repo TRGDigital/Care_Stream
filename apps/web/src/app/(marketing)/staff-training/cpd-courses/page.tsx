@@ -36,7 +36,8 @@ async function getCourses(): Promise<CpdCourse[]> {
   }
 }
 
-export default async function CpdCoursesPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function CpdCoursesPage(props: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const searchParams = await props.searchParams
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
   const courses = await getCourses()
   const r = REVIEWS[0]

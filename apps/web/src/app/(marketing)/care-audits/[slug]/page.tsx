@@ -13,8 +13,8 @@ export function generateStaticParams() {
   return AUDIT_PAGES.map(p => ({ slug: p.slug }))
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const p = AUDIT_PAGE_BY_SLUG.get(params.slug)
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const p = AUDIT_PAGE_BY_SLUG.get((await params).slug)
   if (!p) return {}
   const url = `https://www.carestreamai.com/care-audits/${p.slug}`
   return {
@@ -25,8 +25,8 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   }
 }
 
-export default async function AuditPage({ params }: { params: { slug: string } }) {
-  const p = AUDIT_PAGE_BY_SLUG.get(params.slug)
+export default async function AuditPage({ params }: { params: Promise<{ slug: string }> }) {
+  const p = AUDIT_PAGE_BY_SLUG.get((await params).slug)
   if (!p) notFound()
   const dates = pageDates('care-audits', p.slug)      // real dates from git history of the page's data file
   return (

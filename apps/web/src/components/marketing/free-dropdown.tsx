@@ -74,6 +74,8 @@ export function FreeDropdown() {
     }
     // The first three pages: the full card, once, a moment after the page loads (as before).
     if (!ready) {
+      // A phone gets the title bar only: the full card would cover the whole screen uninvited, which Google advises against.
+      if (window.innerWidth <= 720) { setReady(true); setMode('title'); return }
       const t = setTimeout(() => { setReady(true); setMode('full'); try { fi('free_dropdown_open', { funnel: 'free' }) } catch {} }, 700)
       return () => clearTimeout(t)
     }

@@ -9,6 +9,7 @@ import { offerLock, rememberLock } from '@/lib/offer-lock'
 import { OfferLine } from './offer-line'
 import { setCaptureState, type CaptureOrigin } from './capture-bus'
 import './capture-overlay.css'
+import { useHideChat } from './use-hide-chat'
 
 // The email capture overlay on course and policy pages. Campaigns (triggers, copy and the split
 // between variants) are set up in Funnel Insights › Email capture; this reads the live ones, picks
@@ -174,6 +175,8 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
   const [autoOk, setAutoOk] = useState(false)
   const [inTest, setInTest] = useState(true)
   const [open, setOpen] = useState(false)
+  /** A phone gets a short panel first when the overlay opens by itself, so the page stays in view (Google's advice on phone pop-ups). */
+  const [panel, setPanel] = useState(false)
   const [origin, setOrigin] = useState<CaptureOrigin>('overlay')
   const [step, setStep] = useState<Step>(1)
   const [setting, setSetting] = useState('')
@@ -259,6 +262,7 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
   const openAt = (o: CaptureOrigin) => {
     if (!campaign || !shown || control) return
     fired.current = true
+    setPanel(false)
     setOrigin(o); setError(''); setSetting(''); setAnswers([]); setApplied(false)
     setStep(o === 'hold' || o === 'exit' ? 2 : 1)
     setOpen(true); setTab(false)
@@ -298,6 +302,7 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
         try { sessionStorage.setItem('cs-cap-first', location.pathname) } catch { /* blocked */ }   // for the second-page offer
         store.set('cs_capture_seen', { ...store.get<Record<string, number>>('cs_capture_seen', {}), [campaign.id]: Date.now() })
         if (shown.kind === 'control') { report(campaign, shown, 'held_out', inTest, product, x('overlay')); return }
+        setPanel(window.innerWidth <= 720)
         setOrigin('overlay'); setStep(1); setOpen(true); setTab(false)
         report(campaign, shown, 'shown', inTest, product, x('overlay'))
       }
@@ -329,6 +334,8 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
       openAt('exit')
     })
   }) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useHideChat(open)
 
   useEffect(() => { if (step === 2) setTimeout(() => emailRef.current?.focus(), 50) }, [step])
 
@@ -405,6 +412,30 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
   const courses = SETTINGS.find(s => s.label === setting)?.courses ?? []
   const bar = (n: number) => <div className="co-progress" aria-hidden="true">{[1, 2, 3].map(i => <i key={i} className={i <= n ? 'on' : ''} />)}</div>
 
+  // The first step's one action, shared by the full overlay and the phone panel.
+  const go = () => {
+    setPanel(false)
+    if (shown.kind === 'setting') return   // the settings are chosen on the full step
+    step1()
+    if (shown.kind === 'apply') { setApplied(true); session('cs-offer-applied', true) }
+    setStep(shown.kind === 'quiz' ? 'quiz' : 2)
+  }
+  if (panel && step === 1) return createPortal(
+    <div className="co-overlay co-panel" role="dialog" aria-labelledby="co-title">
+      <div className="co-box noimg">
+        <button type="button" className="co-close" aria-label="Close" onClick={close}>×</button>
+        <div className="co-copy">
+          <h2 id="co-title">{fill(copy.headline)}</h2>
+          {/* The offer and when it ends, whatever the first step asks. */}
+          {offer && <p className="co-offernote">{fill(copy.headline).includes((offer.headline || '').replace(/\.$/, '')) ? '' : `${(offer.headline || '').replace(/\.$/, '')}. `}{endsText(offer)}.</p>}
+          <button type="button" className="co-btn" onClick={go}>{fill(copy.button) || 'Show my offer'}</button>
+          <button type="button" className="co-decline" onClick={close}>{fill(copy.decline) || 'No thanks'}</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+
   // On <body>, so no stacking context on the page (sticky columns, transforms) can sit above it.
   return createPortal(
     <div className="co-overlay" role="dialog" aria-modal="true" aria-labelledby="co-title" onClick={e => { if (e.target === e.currentTarget) close() }}>
@@ -434,11 +465,7 @@ export function CaptureOverlay({ funnel, product, title, image, quiz, offerName 
             {copy.eyebrow && <p className="co-eyebrow">{fill(copy.eyebrow)}</p>}
             <h2 id="co-title">{fill(copy.headline)}</h2>
             <p className="co-body">{fill(copy.body)}</p>
-            <button type="button" className="co-btn" onClick={() => {
-              step1()
-              if (shown.kind === 'apply') { setApplied(true); session('cs-offer-applied', true) }
-              setStep(shown.kind === 'quiz' ? 'quiz' : 2)
-            }}>{fill(copy.button)}</button>
+            <button type="button" className="co-btn" onClick={go}>{fill(copy.button)}</button>
             {copy.decline && <button type="button" className="co-decline" onClick={close}>{fill(copy.decline)}</button>}
           </>}
 

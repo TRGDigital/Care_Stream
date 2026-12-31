@@ -1,5 +1,6 @@
 'use client'
 
+import { useHideChat } from './use-hide-chat'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useOffers, licenceOffer, policyOffer, type Offer } from '@/lib/offers'
@@ -38,6 +39,8 @@ export function SecondPageOffer({ funnel, product, title }: { funnel: 'training'
     () => (funnel === 'training' ? licenceOffer(offers, product) : policyOffer(offers, product)), [offers, funnel, product])
   const [pick, setPick] = useState<{ c: Campaign; v: SecondVariant | null; seconds: number } | null>(null)
   const [open, setOpen] = useState(false)
+  /** A phone gets the short panel: headline and button, with the page still in view. */
+  const [panel, setPanel] = useState(false)
 
   // Count product pages in this visit (once per page view).
   const [pageNo, setPageNo] = useState(0)
@@ -79,6 +82,8 @@ export function SecondPageOffer({ funnel, product, title }: { funnel: 'training'
     return () => { alive = false }
   }, [funnel, product, offer, pageNo, pick])
 
+  useHideChat(open)
+
   // Trigger: active seconds on this page.
   useEffect(() => {
     if (!pick || open) return
@@ -88,6 +93,7 @@ export function SecondPageOffer({ funnel, product, title }: { funnel: 'training'
       clearInterval(t)
       try { sessionStorage.setItem('cs-second-done', '1') } catch { /* blocked */ }
       if (!pick.v) { report(pick.c, 'X', 'second_held_out', product); return }
+      setPanel(window.innerWidth <= 720)
       setOpen(true)
       report(pick.c, pick.v.key, 'second_shown', product)
     }
@@ -106,15 +112,15 @@ export function SecondPageOffer({ funnel, product, title }: { funnel: 'training'
   const close = () => { report(pick.c, v.key, 'second_closed', product); setOpen(false) }
   const href = v.link && v.link.startsWith('/') ? v.link : funnel === 'training' ? `/buy/${product}?qty=1` : `/care-policies/${product}`
   return createPortal(
-    <div className="co-overlay" role="dialog" aria-modal="true" aria-labelledby="co2-title" onClick={e => { if (e.target === e.currentTarget) close() }}>
+    <div className={`co-overlay${panel ? ' co-panel' : ''}`} role="dialog" aria-modal={!panel} aria-labelledby="co2-title" onClick={e => { if (e.target === e.currentTarget) close() }}>
       <div className="co-box noimg">
         <button type="button" className="co-close" aria-label="Close" onClick={close}>×</button>
         <div className="co-copy">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="co-logo" src="/logo-color.svg" alt="CareStream" />
-          {v.eyebrow && <p className="co-eyebrow">{fill(v.eyebrow)}</p>}
+          {!panel && <img className="co-logo" src="/logo-color.svg" alt="CareStream" />}
+          {!panel && v.eyebrow && <p className="co-eyebrow">{fill(v.eyebrow)}</p>}
           <h2 id="co2-title">{fill(v.headline)}</h2>
-          {v.body && <p className="co-body">{fill(v.body)}</p>}
+          {!panel && v.body && <p className="co-body">{fill(v.body)}</p>}
           <a className="co-btn" href={href} onClick={() => report(pick.c, v.key, 'second_click', product)}>{fill(v.button) || 'Continue'}</a>
           <button type="button" className="co-decline" onClick={close}>No thanks</button>
         </div>

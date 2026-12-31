@@ -1,5 +1,6 @@
 'use client'
 
+import { attrVisitor } from '@/lib/attr-visitor'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useCart, trackBasketEvent } from '@/lib/cart-store'
@@ -359,7 +360,7 @@ export function TrainingCheckout({ modules }: { modules: Record<string, ModuleIn
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          attribution: fiAttribution(), lock: offerLock(), return_path: location.pathname,
+          attribution: fiAttribution(), attr_vid: attrVisitor(), lock: offerLock(), return_path: location.pathname,
           items: [...items.map(i => ({ module_slug: i.slug, quantity: i.qty })), ...bundleRows.map(r => ({ module_slug: r.slug, quantity: r.n }))],
           addons: teamSetup ? ['team-setup'] : [],
           email: email.trim(), org_name: org.trim(), name: name.trim(),
@@ -752,7 +753,7 @@ export function PolicyCheckout({ compact = false, onProgress }: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          attribution: fiAttribution(), lock: offerLock(), return_path: location.pathname,
+          attribution: fiAttribution(), attr_vid: attrVisitor(), lock: offerLock(), return_path: location.pathname,
           addons: priority ? ['priority-policy'] : [],
           email: email.trim(), org_name: org.trim(), name: name.trim(),
           items: items.map(i => i.slug.startsWith(BUNDLE)

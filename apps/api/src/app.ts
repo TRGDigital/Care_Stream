@@ -18,6 +18,7 @@ import { meRouter } from './routes/me'
 import { emailRouter } from './routes/email'
 import { whatsappRouter } from './routes/whatsapp'
 import { billingRouter, stripeWebhookHandler } from './routes/billing'
+import { rememberVisitor } from './middleware/attr-visitor'
 import { regulationsRouter } from './routes/regulations'
 import { analyticsRouter } from './routes/analytics'
 import { suggestionsRouter } from './routes/suggestions'
@@ -157,6 +158,7 @@ app.post('/billing/webhook', express.raw({ type: 'application/json' }), stripeWe
 // Larger limit so the CMS can save page content (HTML body) and rich text.
 app.use(express.json({ limit: '5mb' }))
 app.use(express.urlencoded({ extended: false, limit: '5mb' })) // Twilio webhooks send form-encoded payloads
+app.use(rememberVisitor) // after the body is read
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }))
 

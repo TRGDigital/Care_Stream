@@ -8,6 +8,7 @@
 // Managed Payments requires (`2026-02-25.preview`) per-request — the client
 // itself is left un-pinned. Toggle off with STRIPE_MANAGED_PAYMENTS=false.
 
+import { visitorMetadata } from '../../middleware/attr-visitor'
 import Stripe from 'stripe'
 import { prisma } from '../../db/client'
 import { downgradeToFree, liftFreeLimits } from '../../lib/free-tier'
@@ -208,7 +209,8 @@ function plainLines(params: Stripe.Checkout.SessionCreateParams): Stripe.Checkou
     }),
   }
 }
-async function createSessionWithOfferNote(stripe: Stripe, params: Stripe.Checkout.SessionCreateParams) {
+async function createSessionWithOfferNote(stripe: Stripe, base: Stripe.Checkout.SessionCreateParams) {
+  const params: Stripe.Checkout.SessionCreateParams = { ...base, metadata: { ...base.metadata, ...visitorMetadata() } }
   try {
     return await stripe.checkout.sessions.create(params, managedPaymentsRequestOptions())
   } catch (e) {

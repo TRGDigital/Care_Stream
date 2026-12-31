@@ -8,6 +8,7 @@
 // process as any shop order. No second checkout. A policy bought here does NOT use one of a free
 // account's 5 places: those count files the home uploads itself.
 
+import { attrVisitor } from '@/lib/attr-visitor'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, Search, ShoppingCart, CheckCircle2, Library, RefreshCw } from 'lucide-react'
 import { createApiClient, type PolicyPurchase } from '@/lib/api-client'
@@ -64,7 +65,7 @@ export function NewPoliciesTab({ token, email, orgName, name, libraryNames, isFr
     try {
       const res = await withTimeout(fetch(`${API_URL}/public/policy-shop/checkout`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, items: [item], org_name: orgName, name }),
+        body: JSON.stringify({ email, items: [item], org_name: orgName, name, attr_vid: attrVisitor() }),
       }).then(r => r.json()))
       if (!res?.success || !res.data?.url) throw new Error(res?.error?.message ?? 'Could not start checkout.')
       window.location.href = res.data.url

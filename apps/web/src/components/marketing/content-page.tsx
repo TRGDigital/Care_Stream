@@ -23,6 +23,10 @@ async function getPage(path: string): Promise<{ content?: string } | null> {
 // The live chat's browser storage, added to the end of the cookie policy held in the Pages tab.
 const CHAT_STORAGE = '<h2>Live chat</h2><p>Only if you use the live chat on our public pages, one item is kept in your browser&rsquo;s storage, named hubyardz_chat_ followed by our chat ID, so you can carry on your conversation. It stays until you start a new chat or clear your browser data. Your messages are sent to us through HubYardz, our chat system, and may be answered by AI.</p>'
 
+// Our own lead measurement, added to the end of the cookie and privacy pages held in the Pages tab.
+const LEAD_COOKIE = '<h2>Lead measurement</h2><p>If you accept analytics, our own lead measurement tool (run by TRG Digital Ltd) stores a random visitor number (_attr_vid, as a cookie and in browser storage, for up to a year) with your choice (_attr_consent) and how you reached us (_attr_touch). It records the public pages you visit and the advert or website you came from. If you then send us a form with your email address, we link it to those visits, so we know which pages and adverts lead to enquiries. Turning analytics off removes the number and the visit notes.</p>'
+const LEAD_PRIVACY = '<h2>Lead measurement</h2><p>If you accept analytics, our own lead measurement tool records the public pages you visit and the advert or website you came from against a random number, and links your email address to those visits if you send us a form. It tells us which pages and adverts lead to enquiries. Our lawful basis is your consent, which you can withdraw under Cookie settings. See the cookie policy.</p>'
+
 export async function ContentPage({ path, title, v2 = false }: {
   path: string
   title: string
@@ -31,7 +35,8 @@ export async function ContentPage({ path, title, v2 = false }: {
   v2?: boolean
 }) {
   const page = await getPage(path)
-  if (path === '/cookies' && page?.content) page.content += CHAT_STORAGE
+  if (path === '/cookies' && page?.content) page.content += CHAT_STORAGE + LEAD_COOKIE
+  if (path === '/privacy' && page?.content) page.content += LEAD_PRIVACY
 
   if (v2) {
     const doc = LEGAL_DOCS[path.replace(/^\//, '')]
